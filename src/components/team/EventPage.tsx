@@ -116,10 +116,10 @@ export function EventPage({ id }: { id: string }) {
               <tbody><tr><th>우리</th>{m.quarters.map((q, i) => <td key={i}>{q.us}</td>)}</tr><tr><th>상대</th>{m.quarters.map((q, i) => <td key={i}>{q.opp}</td>)}</tr></tbody></table>
           )}
           {potm && <p className="potm">👑 POTM <b>{potm.number} {potm.name}</b></p>}
-          {matchStats.some(s => s.goals || s.assists) && (
-            <ul className="scorers">{matchStats.filter(s => s.goals || s.assists).map(s => {
+          {matchStats.some(s => s.goals > 0) && (
+            <ul className="scorers">{matchStats.filter(s => s.goals > 0).map(s => {
               const p = roster.find(x => x.id === s.playerId);
-              return <li key={s.playerId}><b>{p ? `${p.number} ${p.name}` : '(삭제된 선수)'}</b><span>{s.goals ? `골 ${s.goals}` : ''}{s.goals && s.assists ? ' · ' : ''}{s.assists ? `도움 ${s.assists}` : ''}</span></li>;
+              return <li key={s.playerId}><b>{p ? `${p.number} ${p.name}` : '(삭제된 선수)'}</b><span>골 {s.goals}</span></li>;
             })}</ul>
           )}
         </section>
