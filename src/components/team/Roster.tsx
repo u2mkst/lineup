@@ -78,9 +78,7 @@ export function RosterPage() {
           {open.out && <p className="warn">부상 / 출전 불가{open.note ? ` · ${open.note}` : ''}</p>}
           {loaded && (
             <div className="stat-grid">
-              <div className="stat-card"><small>{year} 출전</small><b>{line(open.id)?.games ?? 0}<span>경기</span></b></div>
-              <div className="stat-card"><small>골</small><b>{line(open.id)?.goals ?? 0}<span>골</span></b></div>
-              <div className="stat-card"><small>도움</small><b>{line(open.id)?.assists ?? 0}<span>도움</span></b></div>
+              <div className="stat-card"><small>{year} 득점</small><b>{line(open.id)?.goals ?? 0}<span>골</span></b></div>
               <div className="stat-card"><small>POTM</small><b>{line(open.id)?.potm ?? 0}<span>회</span></b></div>
             </div>
           )}
