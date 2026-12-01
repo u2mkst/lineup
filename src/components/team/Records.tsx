@@ -90,14 +90,8 @@ export function RecordsPage() {
           {tab === 'player' && (
             <div className="stat-grid">
               {leader('득점왕 🔥', board.goals, '골')}
-              {leader('도움왕 🎩', board.assists, '도움')}
-              {leader('최다 공격 포인트 🚀', board.points, '점')}
-              {leader('최고수비수 🧊', board.defender, '회', v => String(v))}
-              {leader('경기당 득점 🔥', board.goalsPerGame, '골', two)}
-              {leader('경기당 득점포인트 🚀', board.pointsPerGame, '점', two)}
               {leader('POTM 👑', board.potm, '회')}
-              {leader('최다 출전 💪', board.appearances, '경기')}
-              <p className="hint stat-note">최고수비수는 무실점 경기에 출전한 수비수 수예요. 경기당 기록은 3경기 이상 뛴 선수만 집계돼요.</p>
+              <p className="hint stat-note">개인 기록은 경기별 득점 입력을 기준으로 집계해요.</p>
             </div>
           )}
 
