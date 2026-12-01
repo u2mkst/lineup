@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { postEmbedUrl, postUrl, profileEmbedUrl } from '../../lib/instagramPosts';
+import { postEmbedUrl, postUrl } from '../../lib/instagramPosts';
 import { socialLinks } from '../../lib/social';
 import { IconExternal, IconInstagram, IconPlay, IconYoutube } from '../Icons';
 
@@ -140,14 +140,6 @@ export function InstagramSection({ handle, posts, loading = false }: { handle: s
               <a className="ig-open" href={postUrl(code)} target="_blank" rel="noopener noreferrer">게시물 열기 <IconExternal width={13} height={13} /></a>
             </article>
           ))}
-        </div>
-      )}
-      {url.handle && (
-        <div className="ig-profile">
-          <WhenVisible height={640}>
-            <iframe src={profileEmbedUrl(url.handle)} title={`@${url.handle} 인스타그램 전체 게시물`} height={640} loading="lazy" referrerPolicy="strict-origin-when-cross-origin" />
-          </WhenVisible>
-          <a className="ig-open" href={url.url} target="_blank" rel="noopener noreferrer">전체 게시물은 인스타그램에서 보기 <IconExternal width={13} height={13} /></a>
         </div>
       )}
     </section>

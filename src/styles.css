@@ -968,7 +968,3 @@ a.btn { text-decoration: none; }
 .sk-stack.gap-top { margin-top: 14px; }
 .dash-tiles-sk { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 12px; }
 @media (min-width: 900px) { .dash-tiles-sk { grid-template-columns: repeat(4, 1fr); } }
-
-.ig-profile { margin-top: 16px; display: grid; gap: 8px; max-width: 520px; }
-.ig-profile > div { border-radius: 18px; overflow: hidden; background: #fff; border: 1px solid var(--soft); }
-.ig-profile iframe { width: 100%; border: 0; display: block; background: #fff; }
