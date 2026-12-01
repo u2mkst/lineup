@@ -27,3 +27,4 @@ export function parseInstagramPosts(text: string): ParsedPosts {
 
 export const postUrl = (code: string) => `https://www.instagram.com/p/${code}/`;
 export const postEmbedUrl = (code: string) => `https://www.instagram.com/p/${code}/embed/`;
+export const profileEmbedUrl = (handle: string) => `https://www.instagram.com/${handle}/embed/`;
