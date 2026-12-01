@@ -203,6 +203,9 @@ export interface PublicPlayer {
   goals: number;
   /** the matches this season in which the player scored, newest first */
   log: { kickoff: string; opponent: string; ourScore: number; oppScore: number; goals: number }[];
+  /** picture and signature, as public addresses; null until the club adds them */
+  photo: { big: string; small: string } | null;
+  signature: string | null;
 }
 
 export interface PublicOverview {

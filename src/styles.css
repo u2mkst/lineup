@@ -18,7 +18,10 @@
   --r-sm: 10px;
   --r: 14px;
   --r-lg: 20px;
-  font-family: "Pretendard", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  /* body text: Pretendard; headings, buttons and numbers: Paperozi; emoji: Mona12 (see fonts.css) */
+  --font-body: "Pretendard", "Mona12", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  --font-display: "Paperozi", "Pretendard", "Mona12", "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+  font-family: var(--font-body);
   font-size: 15px;
   line-height: 1.45;
   color-scheme: light;
@@ -1039,3 +1042,26 @@ a.ig-tile:hover .ig-photo img { transform: scale(1.04); }
 .player-nav a { display: inline-flex; align-items: center; gap: 4px; color: var(--club); font-weight: 800; font-size: 14px; text-decoration: none; padding: 10px 14px; border: 1px solid var(--soft); border-radius: 12px; }
 .player-nav a:hover { background: #f4f6fa; }
 @media (max-width: 420px) { .player-hero { flex-direction: column; align-items: flex-start; } }
+
+/* display face: headings, buttons, tabs, scores and the big numbers */
+h1, h2, h3, h4, .btn, .tab, .site-menu a, .site-brand b, .score, .board-num, .hero-stats b, .sc-goals, .portrait b, .player-no,
+.fx-date, .res-badge, .segmented button, .adm-score { font-family: var(--font-display); }
+
+.portrait img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.portrait.has-photo { background: #e6eaf2; }
+.signature.has-img { border: 0; height: auto; min-height: 56px; padding: 4px 0; justify-items: start; }
+.signature img { max-width: 100%; max-height: 90px; mix-blend-mode: multiply; display: block; }
+
+/* admin: player pictures */
+.photo-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.photo-row { display: grid; grid-template-columns: auto 1fr; gap: 14px; align-items: center; padding: 12px 14px; }
+.photo-thumb { width: 60px; aspect-ratio: 4 / 5; border-radius: 10px; background: var(--club, #0a1630); overflow: hidden; display: grid; place-items: center; color: rgba(255, 255, 255, .5); font-weight: 800; }
+.photo-thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo-who { display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.photo-who b { color: var(--muted); font-variant-numeric: tabular-nums; }
+.photo-sign { height: 30px; max-width: 120px; mix-blend-mode: multiply; }
+.photo-actions { grid-column: 1 / -1; display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+.file-btn { position: relative; overflow: hidden; display: inline-flex; align-items: center; cursor: pointer; }
+.file-btn:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.file-btn input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; font-size: 0; }
+@media (min-width: 720px) { .photo-row { grid-template-columns: auto 1fr auto; } .photo-actions { grid-column: auto; } }

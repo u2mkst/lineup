@@ -81,7 +81,9 @@ export function PlayerPage({ data, loading, number }: Props & { number: string }
           <small>{POS_LABEL[p.pos]} · {p.pos}</small>
           <h1>{p.name}</h1>
           <span className="player-no">#{p.number}</span>
-          <div className="signature" role="img" aria-label="싸인 (준비 중)"><span aria-hidden>SIGN</span></div>
+          {p.signature
+            ? <div className="signature has-img"><img src={p.signature} alt={`${p.name} 싸인`} decoding="async" /></div>
+            : <div className="signature" role="img" aria-label="싸인 (준비 중)"><span aria-hidden>SIGN</span></div>}
         </div>
       </section>
 

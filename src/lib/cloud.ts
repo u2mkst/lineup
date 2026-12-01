@@ -2,6 +2,7 @@ import type {
   Attend, EventKind, EventStatus, Match, MatchStat, Member, Player, Pos, Post, PostComment, PublicOverview, PublicPlayer, QuarterScore, Rating, Role, Tactic, TacticComment,
 } from '../types';
 import { RATING_KEYS } from '../types';
+import { mediaThumbPath, mediaUrl } from './mediaPaths';
 import type { PastMatchRow } from './bulkMatches';
 import { sortRoster } from './roster';
 import { supabase, supabaseConfig } from './supabase';
@@ -529,6 +530,8 @@ function squadPlayer(x: Record<string, unknown>): PublicPlayer {
     pos: (POS as readonly string[]).includes(str(x.pos)) ? (str(x.pos) as PublicPlayer['pos']) : 'MF',
     goals: num(x.goals),
     log: log.map(l => ({ kickoff: str(l.kickoff), opponent: str(l.opponent), ourScore: num(l.ourScore), oppScore: num(l.oppScore), goals: num(l.goals) })),
+    photo: str(x.photo) ? { big: mediaUrl(str(x.photo)), small: mediaUrl(mediaThumbPath(str(x.photo))) } : null,
+    signature: str(x.signature) ? mediaUrl(str(x.signature)) : null,
   };
 }
 

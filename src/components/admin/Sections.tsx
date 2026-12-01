@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../lib/auth';
 import { deleteMatch, fetchAttendance, fetchMembers, fetchPlayerCodes, fetchPublicSettings, reissuePlayerCode, savePublicSettings, type PublicSettings } from '../../lib/cloud';
 import { MAX_POSTS, parseInstagramPosts } from '../../lib/instagramPosts';
+import { fetchPlayerMedia, removePlayerImage, uploadPlayerImage } from '../../lib/media';
+import { mediaThumbPath, mediaUrl, type MediaKind, type PlayerMedia } from '../../lib/mediaPaths';
 import { playerLink, playerMessage } from '../../lib/pending';
 import { adminTodos, needsRecord, nextEvent, type AdminSection } from '../../lib/adminTodos';
 import { KIND_COLOR, KIND_LABEL, formatStamp } from '../../lib/matches';
@@ -152,6 +154,68 @@ export function CodesSection() {
                 {usable && <button className="btn sm ghost" onClick={() => void copy(c.code, '코드를 복사했어요')}>코드 복사</button>}
                 {usable && <button className="btn sm ghost" onClick={() => void copy(playerLink(c.code), '가입 링크를 복사했어요')}>링크 복사</button>}
                 <button className="btn sm ghost" disabled={busy === p.id} onClick={() => void reissue(p.id, p.name, !!c?.claimed)}>{c?.claimed ? '비밀번호 재설정 코드' : c ? '새 코드' : '코드 만들기'}</button>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
+/** 선수 사진·싸인: pick a file, it is shrunk in the browser and shown on the squad page when the squad is public. */
+export function PhotosSection() {
+  const roster = useStore(s => s.roster);
+  const media = useAsync(fetchPlayerMedia, []);
+  const [busy, setBusy] = useState<string | null>(null);
+  const rows = useMemo(() => [...roster].sort((a, b) => Number(a.number) - Number(b.number)), [roster]);
+  const cur = (id: string): PlayerMedia => media.data?.[id] ?? { photo: null, signature: null };
+  const withPhoto = rows.filter(p => cur(p.id).photo).length;
+  const withSign = rows.filter(p => cur(p.id).signature).length;
+
+  const patch = (id: string, kind: MediaKind, path: string | null) =>
+    media.setData({ ...(media.data ?? {}), [id]: { ...cur(id), [kind]: path } });
+
+  const pick = async (id: string, name: string, kind: MediaKind, file: File | undefined) => {
+    if (!file) return;
+    setBusy(`${id}:${kind}`);
+    try {
+      patch(id, kind, await uploadPlayerImage(id, kind, file, cur(id)[kind]));
+      toast(`${name} 선수 ${kind === 'photo' ? '사진' : '싸인'}을 저장했어요`);
+    } catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(null); }
+  };
+  const remove = async (id: string, name: string, kind: MediaKind) => {
+    const path = cur(id)[kind];
+    if (!path || !confirm(`${name} 선수 ${kind === 'photo' ? '사진' : '싸인'}을 지울까요?`)) return;
+    setBusy(`${id}:${kind}`);
+    try { await removePlayerImage(id, kind, path); patch(id, kind, null); toast('지웠어요'); } catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(null); }
+  };
+
+  return (
+    <>
+      <Heading title="선수 사진·싸인" sub="홈페이지 선수단 탭과 선수 개인 페이지에 나와요"
+        right={media.data && <span className="adm-score">사진 {withPhoto}/{rows.length} · 싸인 {withSign}/{rows.length}</span>} />
+      <p className="hint">사진은 얼굴이 잘 보이는 세로 사진이 좋아요(4:5로 가운데를 잘라 줄여서 저장해요). 싸인은 흰 종이에 쓴 것을 찍어 올리면 돼요. 학생 사진이 나가니 선수·학부모 동의를 받은 뒤 올려 주세요. 홈페이지에는 구단 설정에서 "선수단 페이지 공개"를 켰을 때만 보여요.</p>
+      {media.loading && !media.data && <Loading />}
+      {media.error && !media.data && <Empty title="사진 정보를 불러오지 못했어요" action={<button className="btn sm" onClick={() => void media.reload()}>다시 시도</button>} />}
+      {rows.length === 0 && <Empty title="선수가 없어요" hint="선수 관리에서 먼저 선수를 추가해 주세요." />}
+      <ul className="photo-list">
+        {media.data && rows.map(p => {
+          const m = cur(p.id);
+          const working = busy?.startsWith(`${p.id}:`) ?? false;
+          return (
+            <li key={p.id} className="card photo-row">
+              <span className="photo-thumb">{m.photo ? <img src={mediaUrl(mediaThumbPath(m.photo))} alt={`${p.name} 사진`} /> : p.number}</span>
+              <div className="photo-who"><b>{p.number}</b><strong>{p.name}</strong>
+                {m.signature && <img className="photo-sign" src={mediaUrl(m.signature)} alt={`${p.name} 싸인`} />}
+              </div>
+              <div className="photo-actions">
+                <label className="btn sm primary file-btn" aria-disabled={working}>{working && busy === `${p.id}:photo` ? '올리는 중…' : m.photo ? '사진 바꾸기' : '사진 올리기'}
+                  <input type="file" accept="image/*" aria-label={`${p.name} 사진 파일`} disabled={working} onChange={e => { void pick(p.id, p.name, 'photo', e.target.files?.[0]); e.target.value = ''; }} /></label>
+                {m.photo && <button className="btn sm ghost" disabled={working} onClick={() => void remove(p.id, p.name, 'photo')}>사진 삭제</button>}
+                <label className="btn sm ghost file-btn" aria-disabled={working}>{working && busy === `${p.id}:signature` ? '올리는 중…' : m.signature ? '싸인 바꾸기' : '싸인 올리기'}
+                  <input type="file" accept="image/*" aria-label={`${p.name} 싸인 파일`} disabled={working} onChange={e => { void pick(p.id, p.name, 'signature', e.target.files?.[0]); e.target.value = ''; }} /></label>
+                {m.signature && <button className="btn sm ghost" disabled={working} onClick={() => void remove(p.id, p.name, 'signature')}>싸인 삭제</button>}
               </div>
             </li>
           );

@@ -6,6 +6,7 @@ import { Toaster } from './components/Toaster';
 import { captureFromQuery } from './lib/pending';
 import { registerServiceWorker } from './lib/pwa';
 import { startSync } from './lib/sync';
+import './fonts.css';
 import './styles.css';
 
 captureFromQuery();

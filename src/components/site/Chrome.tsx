@@ -24,9 +24,14 @@ export function SiteLink({ to, children, onClick, ...rest }: { to: string; child
 
 export const initials = (name: string) => name.replace(/\s+/g, '').slice(0, 2);
 
-/** The photo slot of a player. Photos are added later; until then the shirt number stands in. */
-export function Portrait({ player, large = false }: { player: Pick<PublicPlayer, 'number' | 'name'>; large?: boolean }) {
-  return (
+/** The photo slot of a player: the picture once the club has added one, the shirt number until then. */
+export function Portrait({ player, large = false }: { player: Pick<PublicPlayer, 'number' | 'name' | 'photo'>; large?: boolean }) {
+  const photo = player.photo;
+  return photo ? (
+    <span className={`portrait has-photo${large ? ' large' : ''}`}>
+      <img src={large ? photo.big : photo.small} alt={`${player.name} 선수 사진`} loading={large ? 'eager' : 'lazy'} decoding="async" />
+    </span>
+  ) : (
     <span className={`portrait${large ? ' large' : ''}`} role="img" aria-label={`${player.name} 사진 (준비 중)`}>
       <b aria-hidden>{player.number}</b>
     </span>
