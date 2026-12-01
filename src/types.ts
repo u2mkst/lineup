@@ -200,4 +200,8 @@ export interface PublicOverview {
   record?: { year: number; games: number; wins: number; draws: number; losses: number; goalsFor: number; goalsAgainst: number };
   results?: { kickoff: string; opponent: string; venue: string | null; ourScore: number; oppScore: number }[];
   upcoming?: { kickoff: string; opponent: string; venue: string | null }[];
+  /** the club's own introduction text */
+  intro?: string;
+  /** season top scorers; only present when the admin switched player names on */
+  scorers?: { name: string; number: string; goals: number }[];
 }

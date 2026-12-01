@@ -15,6 +15,7 @@ export type Route =
   | { name: 'post'; id: string }
   | { name: 'admin' }
   | { name: 'me' }
+  | { name: 'login' }
   | { name: 'invite'; code: string }
   | { name: 'code'; code: string }
   | { name: 'setup'; code: string };
@@ -37,6 +38,7 @@ export function parseRoute(hash = location.hash): Route {
     case 'board': return id ? { name: 'post', id } : { name: 'board' };
     case 'admin': return { name: 'admin' };
     case 'me': return { name: 'me' };
+    case 'login': return { name: 'login' };
     case 'join': return arg ? { name: 'invite', code: id.toUpperCase() } : { name: 'home' };
     case 'code': return arg ? { name: 'code', code: id.toUpperCase() } : { name: 'home' };
     case 'setup': return { name: 'setup', code: id.toUpperCase() };
@@ -59,6 +61,7 @@ export const paths = {
   admin: '#/admin',
   me: '#/me',
   code: (code: string) => `#/code/${encodeURIComponent(code)}`,
+  login: '#/login',
   invite: (code: string) => `#/join/${encodeURIComponent(code)}`,
   setup: (code = '') => (code ? `#/setup/${encodeURIComponent(code)}` : '#/setup'),
 };

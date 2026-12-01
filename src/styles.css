@@ -794,3 +794,20 @@ a.btn { text-decoration: none; }
 .past-preview .pv-main { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
 .past-preview .pv-score { font-size: 16px; }
 .past-preview li small, .past-preview li em { grid-column: 2; font-style: normal; font-size: 12.5px; }
+
+/* club homepage */
+.pub-page { min-height: 100vh; background: var(--bg); }
+.pub-hero { background: linear-gradient(160deg, #000a20 0%, #0a1f4a 60%, #0f3d2a 130%); color: #fff; padding: 28px 16px 30px; }
+.pub-hero-in { max-width: 640px; margin: 0 auto; display: grid; grid-template-columns: auto 1fr; gap: 16px 18px; align-items: center; }
+.pub-hero-text small { letter-spacing: .18em; font-size: 11px; font-weight: 800; opacity: .7; }
+.pub-hero-text h1 { font-size: 32px; letter-spacing: -.03em; overflow-wrap: anywhere; line-height: 1.15; margin-top: 2px; }
+.pub-intro { margin-top: 8px; font-size: 14px; line-height: 1.6; opacity: .88; white-space: pre-line; }
+.pub-cta { grid-column: 1 / -1; }
+.pub-cta .btn.primary { background: #fff; color: #000a20; }
+.pub-page .pub { padding-top: 16px; }
+.pub-perks { margin: 0 0 4px; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.pub-perks li { font-size: 12.5px; font-weight: 700; background: var(--accent-soft); color: var(--accent); border-radius: 99px; padding: 4px 10px; }
+.pub-players { display: grid; gap: 10px; }
+.intro-in { width: 100%; padding: 10px 12px; line-height: 1.55; resize: vertical; }
+.pub-scorers { display: flex; align-items: flex-start; gap: 10px; padding: 10px 0; }
+@media (min-width: 900px) { .pub-hero-text h1 { font-size: 40px; } .pub-hero { padding: 40px 16px 44px; } }

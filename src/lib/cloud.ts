@@ -527,18 +527,31 @@ export async function fetchPublicOverview(): Promise<PublicOverview> {
     record: { year: num(r.year), games: num(r.games), wins: num(r.wins), draws: num(r.draws), losses: num(r.losses), goalsFor: num(r.goalsFor), goalsAgainst: num(r.goalsAgainst) },
     results: list(d.results).map(x => ({ kickoff: str(x.kickoff), opponent: str(x.opponent), venue: str(x.venue) || null, ourScore: num(x.ourScore), oppScore: num(x.oppScore) })),
     upcoming: list(d.upcoming).map(x => ({ kickoff: str(x.kickoff), opponent: str(x.opponent), venue: str(x.venue) || null })),
+    intro: str(d.intro),
+    ...(Array.isArray(d.scorers) ? { scorers: list(d.scorers).map(x => ({ name: str(x.name), number: str(x.number), goals: num(x.goals) })) } : {}),
   };
 }
 
-/** Admin: is the public page switched on? */
-export async function fetchPublicPageFlag(): Promise<boolean> {
-  const { data, error } = await db().from('team').select('public_page').eq('singleton', true).maybeSingle();
-  if (error) throw explain(error);
-  return data?.public_page !== false;
+export interface PublicSettings {
+  enabled: boolean;
+  intro: string;
+  /** show the season top scorers (player names) on the public page */
+  scorers: boolean;
 }
 
-export async function setPublicPageFlag(on: boolean): Promise<void> {
-  const { data, error } = await db().from('team').update({ public_page: on }).eq('singleton', true).select('public_page');
+/** Admin: how the public homepage is set up. */
+export async function fetchPublicSettings(): Promise<PublicSettings> {
+  const { data, error } = await db().from('team').select('public_page, intro, public_scorers').eq('singleton', true).maybeSingle();
+  if (error) throw explain(error);
+  return { enabled: data?.public_page !== false, intro: str(data?.intro), scorers: data?.public_scorers === true };
+}
+
+export async function savePublicSettings(patch: Partial<PublicSettings>): Promise<void> {
+  const row: Record<string, unknown> = {};
+  if (patch.enabled !== undefined) row.public_page = patch.enabled;
+  if (patch.intro !== undefined) row.intro = patch.intro.trim() || null;
+  if (patch.scorers !== undefined) row.public_scorers = patch.scorers;
+  const { data, error } = await db().from('team').update(row).eq('singleton', true).select('singleton');
   if (error) throw explain(error);
   if (!data?.length) throw explain({ code: '42501' });
 }

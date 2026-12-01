@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../lib/auth';
-import { deleteMatch, fetchAttendance, fetchMembers, fetchPlayerCodes, fetchPublicPageFlag, reissuePlayerCode, setPublicPageFlag } from '../../lib/cloud';
+import { deleteMatch, fetchAttendance, fetchMembers, fetchPlayerCodes, fetchPublicSettings, reissuePlayerCode, savePublicSettings, type PublicSettings } from '../../lib/cloud';
 import { playerLink, playerMessage } from '../../lib/pending';
 import { adminTodos, needsRecord, nextEvent, type AdminSection } from '../../lib/adminTodos';
 import { KIND_COLOR, KIND_LABEL, formatStamp } from '../../lib/matches';
@@ -248,32 +248,50 @@ export function EventsSection() {
   );
 }
 
-/** Switch for /info and a plain list of what it does and does not show. */
+/** The public club homepage: on/off, intro text, and whether player names appear in a scorer table. */
 function PublicPageCard() {
-  const flag = useAsync(fetchPublicPageFlag, []);
+  const settings = useAsync(fetchPublicSettings, []);
   const [busy, setBusy] = useState(false);
-  const url = `${location.origin}/info`;
-  const toggle = async (on: boolean) => {
-    const before = flag.data;
-    flag.setData(on); // flips at once; put back if saving fails
+  const [intro, setIntro] = useState<string | null>(null);
+  const cur = settings.data;
+  const text = intro ?? cur?.intro ?? '';
+  const url = `${location.origin}/`;
+
+  const save = async (patch: Partial<PublicSettings>, done: string) => {
+    const before = settings.data;
+    if (before) settings.setData({ ...before, ...patch }); // flips at once; put back if saving fails
     setBusy(true);
-    try { await setPublicPageFlag(on); toast(on ? '공개 페이지를 켰어요' : '공개 페이지를 껐어요'); } catch (e) { flag.setData(before ?? !on); toast((e as Error).message, 'error'); } finally { setBusy(false); }
+    try { await savePublicSettings(patch); toast(done); } catch (e) { if (before) settings.setData(before); toast((e as Error).message, 'error'); } finally { setBusy(false); }
   };
+
   return (
     <section className="card">
       <div className="card-title">
-        <h3>공개 페이지</h3>
+        <h3>공개 홈페이지</h3>
         <label className="switch">
-          <input type="checkbox" aria-label="공개 페이지 사용" checked={flag.data ?? true} disabled={busy || flag.data === undefined || flag.data === null} onChange={e => void toggle(e.target.checked)} />
+          <input type="checkbox" aria-label="공개 홈페이지 사용" checked={cur?.enabled ?? true} disabled={busy || !cur} onChange={e => void save({ enabled: e.target.checked }, e.target.checked ? '공개 홈페이지를 켰어요' : '공개 홈페이지를 껐어요')} />
           <i />
         </label>
       </div>
-      <p className="hint">로그인 없이 누구나 볼 수 있는 페이지예요. 링크를 SNS 프로필 등에 올려도 돼요.</p>
-      <p><b className="small">보여주는 것</b> <span className="muted small">팀 이름, 올해 전적(경기·승률·득실점), 최근 경기 결과(스코어·상대·날짜·장소), 다가오는 경기(상대·날짜·장소), 인스타·유튜브 링크</span></p>
-      <p><b className="small">보여주지 않는 것</b> <span className="muted small">선수 이름과 기록, 참석 투표, 전술, 팀원, 게시판, 능력치, 일정 메모, 회식·연습 일정</span></p>
+      <p className="hint">주소를 여는 누구에게나 보이는 팀 홈페이지예요. 선수 전용 기능은 이 페이지의 "선수 전용 입장"으로 로그인한 뒤에만 열려요.</p>
+      <p><b className="small">보여주는 것</b> <span className="muted small">팀 이름·엠블럼·소개글, 올해 전적, 최근 경기 결과(스코어·상대·날짜·장소), 다가오는 경기, 인스타·유튜브 링크</span></p>
+      <p><b className="small">보여주지 않는 것</b> <span className="muted small">선수 기록(아래 스위치를 켜기 전까지), 참석 투표, 전술, 팀원, 게시판, 능력치, 일정 메모, 회식·연습 일정</span></p>
+
+      <label className="field"><span>팀 소개글 (400자 이내)</span>
+        <textarea className="text-in intro-in" rows={4} maxLength={400} aria-label="팀 소개글" value={text} placeholder="예) 수원연무중학교 축구부 연무 FC입니다. 2026 시즌 U13 2부 리그에 참가하고 있어요."
+          onChange={e => setIntro(e.target.value)} /></label>
+      <div className="btn-row">
+        <button className="btn sm primary" disabled={busy || !cur || text.trim() === (cur?.intro ?? '').trim()} onClick={() => void save({ intro: text }, '소개글을 저장했어요').then(() => setIntro(null))}>소개글 저장</button>
+      </div>
+
+      <label className="check pub-scorers">
+        <input type="checkbox" aria-label="득점 순위 공개" checked={cur?.scorers ?? false} disabled={busy || !cur} onChange={e => void save({ scorers: e.target.checked }, e.target.checked ? '득점 순위를 공개해요' : '득점 순위를 숨겼어요')} />
+        <span><b>득점 순위(선수 이름) 공개</b><br /><small className="muted">켜면 올해 득점 TOP5의 이름·등번호·골 수가 누구에게나 보여요. 학생 이름이 나가니 선수·학부모 동의 후에 켜세요.</small></span>
+      </label>
+
       <div className="btn-row">
         <a className="btn sm primary" href="/info" target="_blank" rel="noopener noreferrer">열어보기</a>
-        <button className="btn sm ghost" onClick={async () => { try { await navigator.clipboard.writeText(url); toast('링크를 복사했어요'); } catch { toast('복사하지 못했어요', 'error'); } }}>링크 복사</button>
+        <button className="btn sm ghost" onClick={async () => { try { await navigator.clipboard.writeText(url); toast('주소를 복사했어요'); } catch { toast('복사하지 못했어요', 'error'); } }}>주소 복사</button>
         <span className="muted small pub-url">{url}</span>
       </div>
     </section>

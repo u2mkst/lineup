@@ -87,9 +87,11 @@ function TeamGate({ route }: { route: Route }) {
   const [tipDone, setTipDone] = useState(installSeen);
 
   capture(route);
+  // Visitors see the club homepage; the sign-in screens open from its button, or from an invite / code link.
+  const showLogin = route.name === 'login' || route.name === 'invite' || route.name === 'setup' || route.name === 'code' || !!readPending();
 
   // Signing out must not leave the next person on the previous person's page.
-  useEffect(() => { if (ready && !user && location.hash && location.hash !== '#/' && route.name !== 'invite' && route.name !== 'setup' && route.name !== 'code') go(paths.home); }, [ready, user, route.name]);
+  useEffect(() => { if (ready && !user && location.hash && location.hash !== '#/' && route.name !== 'login' && route.name !== 'invite' && route.name !== 'setup' && route.name !== 'code') go(paths.home); }, [ready, user, route.name]);
 
   // Members have no use for a join link; non-admins no use for the setup wizard.
   const stray = !!member && (route.name === 'invite' || route.name === 'code' || (route.name === 'setup' && !isAdmin));
@@ -100,7 +102,7 @@ function TeamGate({ route }: { route: Route }) {
   }, [member, stray]);
 
   if (!ready) return <Splash />;
-  if (!user) return <LoginScreen />;
+  if (!user) return showLogin ? <LoginScreen /> : <PublicInfo />;
   if (!member) return <JoinScreen />;
   if (stray) return <Splash />;
   if (route.name === 'setup') return <AdminSetup onDone={() => { markInstallSeen(); setTipDone(true); go(paths.home); }} />;

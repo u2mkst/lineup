@@ -1,7 +1,7 @@
 import { useAuth } from '../../lib/auth';
 import { useInstall } from '../../lib/pwa';
 import { paths } from '../../lib/route';
-import { IconBoardTactic, IconChevronRight, IconKey, IconMessage, IconUser, IconUsers } from '../Icons';
+import { IconBoardTactic, IconChevronRight, IconKey, IconLogo, IconMessage, IconUser, IconUsers } from '../Icons';
 import { PageHeader } from '../ui';
 
 export function MorePage() {
@@ -12,6 +12,7 @@ export function MorePage() {
     { href: paths.roster, icon: <IconUsers />, label: '선수단', sub: '선수 목록과 시즌 기록' },
     { href: paths.board, icon: <IconMessage />, label: '게시판', sub: '공지와 팀 이야기' },
     { href: paths.tactics, icon: <IconBoardTactic />, label: '전술 보드', sub: '선발 라인업과 전술 애니메이션' },
+    { href: '/info', icon: <IconLogo width={22} height={28} />, label: '팀 홈페이지', sub: '누구나 볼 수 있는 공개 페이지' },
     { href: paths.me, icon: <IconUser />, label: '내 프로필', sub: '선수 프로필 연결, 닉네임, 로그아웃' },
     ...(isAdmin ? [{ href: '/admin', icon: <IconKey />, label: '관리자 페이지', sub: '팀원·선수·능력치·일정·기록·설정' }] : []),
   ];
