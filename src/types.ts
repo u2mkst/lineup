@@ -194,6 +194,17 @@ export type RatingKey = (typeof RATING_KEYS)[number];
 export type Rating = Record<RatingKey, number> & { memo?: string };
 
 /** What anyone may see without logging in (served by the public_overview() database function). */
+/** One player on the public squad pages: nothing beyond name, number, position and goals. */
+export interface PublicPlayer {
+  number: string;
+  name: string;
+  pos: 'GK' | 'DF' | 'MF' | 'FW';
+  /** goals this season */
+  goals: number;
+  /** the matches this season in which the player scored, newest first */
+  log: { kickoff: string; opponent: string; ourScore: number; oppScore: number; goals: number }[];
+}
+
 export interface PublicOverview {
   enabled: boolean;
   name: string;
@@ -204,6 +215,8 @@ export interface PublicOverview {
   intro?: string;
   /** season top scorers; only present when the admin switched player names on */
   scorers?: { name: string; number: string; goals: number }[];
+  /** the squad; only present when the admin switched the public squad on */
+  squad?: PublicPlayer[];
   /** the club's channels; Instagram posts are the post codes the admin picked */
   social?: { instagram: { handle: string; posts: string[] }; youtube: { handle: string } };
 }

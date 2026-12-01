@@ -275,7 +275,7 @@ function PublicPageCard() {
       </div>
       <p className="hint">주소를 여는 누구에게나 보이는 팀 홈페이지예요. 선수 전용 기능은 이 페이지의 "선수 전용 입장"으로 로그인한 뒤에만 열려요.</p>
       <p><b className="small">보여주는 것</b> <span className="muted small">팀 이름·엠블럼·소개글, 올해 전적, 최근 경기 결과(스코어·상대·날짜·장소), 다가오는 경기, 인스타·유튜브 링크</span></p>
-      <p><b className="small">보여주지 않는 것</b> <span className="muted small">선수단 득점 현황(아래 스위치를 켜기 전까지), 참석 투표, 전술, 팀원, 게시판, 능력치, 일정 메모, 회식·연습 일정</span></p>
+      <p><b className="small">보여주지 않는 것</b> <span className="muted small">선수단 득점 현황·선수단 페이지(아래 스위치를 켜기 전까지), 참석 투표, 전술, 팀원, 게시판, 능력치, 일정 메모, 회식·연습 일정</span></p>
 
       <label className="field"><span>팀 소개글 (400자 이내)</span>
         <textarea className="text-in intro-in" rows={4} maxLength={400} aria-label="팀 소개글" value={text} placeholder="예) 수원연무중학교 축구부 YEONMU FC입니다. 2026 시즌 U13 2부 리그에 참가하고 있어요."
@@ -287,6 +287,11 @@ function PublicPageCard() {
       <label className="check pub-scorers">
         <input type="checkbox" aria-label="선수단 득점 현황 공개" checked={cur?.scorers ?? false} disabled={busy || !cur} onChange={e => void save({ scorers: e.target.checked }, e.target.checked ? '선수단 득점 현황을 공개해요' : '선수단 득점 현황을 숨겼어요')} />
         <span><b>선수단 득점 현황(선수 이름) 공개</b><br /><small className="muted">켜면 올해 득점한 선수 전원의 이름·등번호·골 수가 홈페이지에서 누구에게나 보여요. 학생 이름이 나가니 선수·학부모 동의 후에 켜세요.</small></span>
+      </label>
+
+      <label className="check pub-scorers">
+        <input type="checkbox" aria-label="선수단 페이지 공개" checked={cur?.roster ?? false} disabled={busy || !cur} onChange={e => void save({ roster: e.target.checked }, e.target.checked ? '선수단 페이지를 공개해요' : '선수단 페이지를 숨겼어요')} />
+        <span><b>선수단 페이지(선수별 개인 페이지) 공개</b><br /><small className="muted">켜면 홈페이지 "선수단" 탭에 선수 전원의 이름·등번호·포지션·올해 득점이 보이고, 선수마다 개인 페이지가 열려요. 학생 이름이 나가니 선수·학부모 동의 후에 켜세요.</small></span>
       </label>
 
       <div className="btn-row">

@@ -1,5 +1,5 @@
 import type {
-  Attend, EventKind, EventStatus, Match, MatchStat, Member, Player, Pos, Post, PostComment, PublicOverview, QuarterScore, Rating, Role, Tactic, TacticComment,
+  Attend, EventKind, EventStatus, Match, MatchStat, Member, Player, Pos, Post, PostComment, PublicOverview, PublicPlayer, QuarterScore, Rating, Role, Tactic, TacticComment,
 } from '../types';
 import { RATING_KEYS } from '../types';
 import type { PastMatchRow } from './bulkMatches';
@@ -521,6 +521,17 @@ function socialOf(v: unknown): PublicOverview['social'] {
   };
 }
 
+const POS = ['GK', 'DF', 'MF', 'FW'] as const;
+function squadPlayer(x: Record<string, unknown>): PublicPlayer {
+  const log = Array.isArray(x.log) ? (x.log as Record<string, unknown>[]) : [];
+  return {
+    number: str(x.number), name: str(x.name),
+    pos: (POS as readonly string[]).includes(str(x.pos)) ? (str(x.pos) as PublicPlayer['pos']) : 'MF',
+    goals: num(x.goals),
+    log: log.map(l => ({ kickoff: str(l.kickoff), opponent: str(l.opponent), ourScore: num(l.ourScore), oppScore: num(l.oppScore), goals: num(l.goals) })),
+  };
+}
+
 /** Anyone, signed in or not. The server decides what is public; this only shapes the answer. */
 export async function fetchPublicOverview(): Promise<PublicOverview> {
   const { data, error } = await db().rpc('public_overview');
@@ -537,6 +548,7 @@ export async function fetchPublicOverview(): Promise<PublicOverview> {
     upcoming: list(d.upcoming).map(x => ({ kickoff: str(x.kickoff), opponent: str(x.opponent), venue: str(x.venue) || null })),
     intro: str(d.intro),
     social: socialOf(d.social),
+    ...(Array.isArray(d.squad) ? { squad: list(d.squad).map(squadPlayer) } : {}),
     ...(Array.isArray(d.scorers) ? { scorers: list(d.scorers).map(x => ({ name: str(x.name), number: str(x.number), goals: num(x.goals) })) } : {}),
   };
 }
@@ -546,6 +558,8 @@ export interface PublicSettings {
   intro: string;
   /** show the season top scorers (player names) on the public page */
   scorers: boolean;
+  /** show the squad (names, numbers, positions, goals) and the player pages on the public site */
+  roster: boolean;
   instagramHandle: string;
   youtubeHandle: string;
   /** codes of the Instagram posts shown on the homepage (at most 6) */
@@ -554,10 +568,10 @@ export interface PublicSettings {
 
 /** Admin: how the public homepage is set up. */
 export async function fetchPublicSettings(): Promise<PublicSettings> {
-  const { data, error } = await db().from('team').select('public_page, intro, public_scorers, instagram_handle, youtube_handle, instagram_posts').eq('singleton', true).maybeSingle();
+  const { data, error } = await db().from('team').select('public_page, intro, public_scorers, public_roster, instagram_handle, youtube_handle, instagram_posts').eq('singleton', true).maybeSingle();
   if (error) throw explain(error);
   return {
-    enabled: data?.public_page !== false, intro: str(data?.intro), scorers: data?.public_scorers === true,
+    enabled: data?.public_page !== false, intro: str(data?.intro), scorers: data?.public_scorers === true, roster: data?.public_roster === true,
     instagramHandle: str(data?.instagram_handle), youtubeHandle: str(data?.youtube_handle),
     instagramPosts: Array.isArray(data?.instagram_posts) ? (data!.instagram_posts as unknown[]).map(str).filter(Boolean) : [],
   };
@@ -568,6 +582,7 @@ export async function savePublicSettings(patch: Partial<PublicSettings>): Promis
   if (patch.enabled !== undefined) row.public_page = patch.enabled;
   if (patch.intro !== undefined) row.intro = patch.intro.trim() || null;
   if (patch.scorers !== undefined) row.public_scorers = patch.scorers;
+  if (patch.roster !== undefined) row.public_roster = patch.roster;
   if (patch.instagramHandle !== undefined) row.instagram_handle = patch.instagramHandle.trim().replace(/^@/, '') || null;
   if (patch.youtubeHandle !== undefined) row.youtube_handle = patch.youtubeHandle.trim().replace(/^@/, '') || null;
   if (patch.instagramPosts !== undefined) row.instagram_posts = patch.instagramPosts;
