@@ -1,6 +1,6 @@
 -- 선수 사진·싸인. 파일은 Storage 버킷 player-media에, 경로는 player_media 표에 둬요.
 -- 표는 팀원만 읽고 관리자만 바꿔요. 홈페이지에는 선수단 공개(public_roster)를 켠 경우에만 public_overview()가 경로를 내려줘요.
--- 파일 이름에 무작위 값이 들어가 주소를 모르면 찾을 수 없고, 목록 조회 권한은 아무에게도 주지 않아요.
+-- 파일 이름에 무작위 값이 들어가 주소를 모르면 찾을 수 없어요. 올리기·지우기·목록 조회는 관리자만 할 수 있어요.
 create table if not exists public.player_media (
   player_id text primary key references public.players (id) on delete cascade,
   photo_path text check (photo_path is null or char_length(photo_path) <= 200),
