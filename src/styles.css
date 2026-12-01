@@ -778,3 +778,19 @@ body:has(.sheet-backdrop) .toaster { bottom: auto; top: calc(14px + env(safe-are
 .pub-url { overflow-wrap: anywhere; }
 
 a.btn { text-decoration: none; }
+
+/* bulk past matches */
+.field-inline { display: inline-flex; align-items: center; gap: 6px; margin-left: auto; }
+.year-in { width: 64px; min-height: 34px; text-align: center; padding: 0 6px; }
+.bulk-help { margin: 0; padding: 12px 14px 12px 30px; background: var(--bg); border-radius: var(--r-sm); display: grid; gap: 6px; font-size: 13px; line-height: 1.5; }
+.bulk-help code { background: var(--surface-2); border-radius: 4px; padding: 0 4px; font-size: 12.5px; }
+.past-preview { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; max-height: 340px; overflow: auto; }
+.past-preview li { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; align-items: center; padding: 9px 12px; border-radius: var(--r-sm); background: var(--surface-2); }
+.past-preview li.bad { background: #fdecec; }
+.past-preview li.dup { opacity: .6; }
+.past-preview .pv-tag { grid-row: span 2; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 99px; background: var(--accent-soft); color: var(--accent); white-space: nowrap; }
+.past-preview li.bad .pv-tag { background: #f7c9c7; color: var(--danger); }
+.past-preview li.dup .pv-tag { background: var(--line); color: var(--muted); }
+.past-preview .pv-main { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-width: 0; }
+.past-preview .pv-score { font-size: 16px; }
+.past-preview li small, .past-preview li em { grid-column: 2; font-style: normal; font-size: 12.5px; }

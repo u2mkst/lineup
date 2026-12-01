@@ -17,6 +17,7 @@ import { IconPlus } from '../Icons';
 import { RatingsBody } from '../RatingsSheet';
 import { EventForm } from '../team/EventForm';
 import { RecordForm } from '../team/RecordForm';
+import { BulkMatchesSheet } from './BulkMatches';
 import { JoinCodeCard, MembersCard, TeamNameCard } from '../team/Admin';
 import { Empty, Loading } from '../ui';
 
@@ -179,6 +180,7 @@ export function EventsSection() {
   const [filter, setFilter] = useState<Filter>('all');
   const [editing, setEditing] = useState<Match | 'new' | null>(null);
   const [recording, setRecording] = useState<{ match: Match; votes: Record<string, Attend> } | null>(null);
+  const [bulk, setBulk] = useState(false);
   useEffect(() => { void load(); }, [load]);
 
   const owing = useMemo(() => new Set(needsRecord(matches).map(m => m.id)), [matches]);
@@ -199,7 +201,7 @@ export function EventsSection() {
   return (
     <>
       <Heading title="일정·경기 기록" sub="일정 등록·수정, 경기 결과와 득점 기록 입력"
-        right={<button className="btn sm primary" onClick={() => setEditing('new')}><IconPlus width={15} height={15} /> 새 일정</button>} />
+        right={<div className="btn-row"><button className="btn sm" onClick={() => setBulk(true)}>지난 경기 일괄 입력</button><button className="btn sm primary" onClick={() => setEditing('new')}><IconPlus width={15} height={15} /> 새 일정</button></div>} />
       <div className="chips" role="radiogroup" aria-label="보기">
         {FILTERS.map(f => (
           <button key={f.id} type="button" role="radio" aria-checked={filter === f.id} className={`chip${filter === f.id ? ' on' : ''}`} onClick={() => setFilter(f.id)}>
@@ -231,6 +233,7 @@ export function EventsSection() {
           </article>
         ))}
       </div>
+      {bulk && <BulkMatchesSheet onClose={() => setBulk(false)} onDone={() => void load()} />}
       {editing && (
         <EventForm match={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)}
           onSaved={() => { setEditing(null); void load(); }} onDeleted={() => { setEditing(null); void load(); }} />

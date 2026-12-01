@@ -2,6 +2,7 @@ import type {
   Attend, EventKind, EventStatus, Match, MatchStat, Member, Player, Pos, Post, PostComment, PublicOverview, QuarterScore, Rating, Role, Tactic, TacticComment,
 } from '../types';
 import { RATING_KEYS } from '../types';
+import type { PastMatchRow } from './bulkMatches';
 import { sortRoster } from './roster';
 import { supabase, supabaseConfig } from './supabase';
 import { normalizePlayer, normalizeTactic } from './validate';
@@ -540,4 +541,32 @@ export async function setPublicPageFlag(on: boolean): Promise<void> {
   const { data, error } = await db().from('team').update({ public_page: on }).eq('singleton', true).select('public_page');
   if (error) throw explain(error);
   if (!data?.length) throw explain({ code: '42501' });
+}
+
+// ───────── 지난 경기 일괄 입력 ─────────
+
+/**
+ * Saves many already-played matches with their results and player numbers in two requests, all or nothing:
+ * the matches go in as "finished" in one insert, then the player rows in another (undoing the matches if that fails).
+ */
+export async function importPastMatches(rows: PastMatchRow[]): Promise<number> {
+  if (rows.length === 0) return 0;
+  const payload = rows.map(r => ({
+    kind: 'match', title: `vs ${r.opponent}`.slice(0, 40), opponent: r.opponent, kickoff: r.kickoff, venue: r.venue || null,
+    status: 'finished', our_score: r.ourScore, opp_score: r.oppScore, quarters: [],
+  }));
+  const ins = await db().from('matches').insert(payload).select('id, kickoff, opponent');
+  if (ins.error) throw explain(ins.error);
+  const created = (ins.data ?? []) as { id: string; kickoff: string; opponent: string }[];
+  const same = (c: { kickoff: string; opponent: string }, r: PastMatchRow) => c.opponent === r.opponent && Date.parse(c.kickoff) === Date.parse(r.kickoff!);
+  const ids = rows.map((r, i) => (created[i] && same(created[i], r) ? created[i] : created.find(c => same(c, r)))?.id);
+
+  const stats = rows.flatMap((r, i) => r.stats.map(s => ({ match_id: ids[i], player_id: s.playerId, played: s.played || s.goals > 0 || s.assists > 0, goals: s.goals, assists: s.assists })));
+  const undo = async () => { if (created.length) await db().from('matches').delete().in('id', created.map(c => c.id)); };
+  if (stats.some(s => !s.match_id)) { await undo(); throw new Error('저장 결과를 확인하지 못했어요. 다시 시도해 주세요.'); }
+  if (stats.length) {
+    const st = await db().from('match_stats').insert(stats);
+    if (st.error) { await undo(); throw explain(st.error); }
+  }
+  return created.length;
 }
