@@ -11,7 +11,7 @@ const dot = (iso: string) => {
 };
 
 /** Latest uploads of the club's channel: one big player and a row of thumbnails. Falls back to a link when the feed is unavailable. */
-export function YoutubeSection({ handle }: { handle: string }) {
+export function YoutubeSection({ handle, loading = false }: { handle: string; loading?: boolean }) {
   const [videos, setVideos] = useState<Video[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [current, setCurrent] = useState(0);
@@ -36,6 +36,13 @@ export function YoutubeSection({ handle }: { handle: string }) {
     </div>
   );
 
+  const skeleton = (
+    <div className="yt-layout" aria-hidden>
+      <div><div className="yt-frame sk" /><i className="sk sk-line w60 tall gap" /><i className="sk sk-line w25" /></div>
+      <ul className="yt-list">{Array.from({ length: 4 }, (_, i) => <li key={i}><div className="sk-thumb"><i className="sk sk-img" /><span className="sk-stack"><i className="sk sk-line w90" /><i className="sk sk-line w40" /></span></div></li>)}</ul>
+    </div>
+  );
+  if (loading) return <section className="media-sec" id="media" aria-label="영상" aria-busy="true">{head}{skeleton}</section>;
   if (!handle || failed || (videos && videos.length === 0)) {
     return (
       <section className="media-sec" id="media" aria-label="영상">
@@ -49,7 +56,7 @@ export function YoutubeSection({ handle }: { handle: string }) {
     );
   }
   if (!videos) {
-    return <section className="media-sec" id="media" aria-label="영상">{head}<div className="media-skel" role="status" aria-label="영상을 불러오는 중" /></section>;
+    return <section className="media-sec" id="media" aria-label="영상" aria-busy="true">{head}{skeleton}</section>;
   }
 
   const main = videos[Math.min(current, videos.length - 1)];
@@ -101,8 +108,16 @@ function WhenVisible({ children, height }: { children: React.ReactNode; height: 
 }
 
 /** The posts the admin picked, shown with Instagram's own embed, plus a link to the account. */
-export function InstagramSection({ handle, posts }: { handle: string; posts: string[] }) {
+export function InstagramSection({ handle, posts, loading = false }: { handle: string; posts: string[]; loading?: boolean }) {
   const url = socialLinks({}, { instagram: handle }).instagram;
+  if (loading) {
+    return (
+      <section className="media-sec" id="instagram" aria-label="인스타그램" aria-busy="true">
+        <div className="media-head"><h2><IconInstagram width={24} height={24} /> INSTAGRAM</h2></div>
+        <div className="ig-row" aria-hidden>{Array.from({ length: 3 }, (_, i) => <div className="ig-card" key={i}><div><i className="sk sk-ig" /></div></div>)}</div>
+      </section>
+    );
+  }
   return (
     <section className="media-sec" id="instagram" aria-label="인스타그램">
       <div className="media-head">

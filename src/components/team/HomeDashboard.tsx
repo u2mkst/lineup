@@ -11,7 +11,7 @@ import { toast } from '../../lib/toast';
 import { useAsync } from '../../lib/useAsync';
 import type { Attend } from '../../types';
 import { IconChevronRight, IconLogo, IconMapPin, IconPin } from '../Icons';
-import { Loading } from '../ui';
+import { DashboardSkeleton, Loading } from '../ui';
 import { ResultsCard, ScoringCard, SeasonTiles, SocialCards } from './Dashboard';
 
 const ORDER: Attend[] = ['yes', 'maybe', 'no'];
@@ -50,7 +50,7 @@ export function HomeDashboard() {
         <a className="avatar" href={paths.me} aria-label="내 프로필">{roster.find(p => p.id === me)?.number ?? '나'}</a>
       </header>
 
-      {!loaded ? <Loading /> : (
+      {!loaded ? <DashboardSkeleton /> : (
         <div className="dash">
           <SeasonTiles matches={matches} season={season} onSeason={setPicked} />
           <div className="dash-cols">

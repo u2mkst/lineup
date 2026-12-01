@@ -22,8 +22,31 @@ export function Empty({ title, hint, action }: { title: string; hint?: string; a
   );
 }
 
-export function Loading({ text = '불러오는 중…' }: { text?: string }) {
-  return <p className="muted small empty-msg" role="status">{text}</p>;
+/** Placeholder rows shown while the server answers. The text stays for screen readers. */
+export function Loading({ text = '불러오는 중…', rows = 3 }: { text?: string; rows?: number }) {
+  return (
+    <div className="sk-list" role="status" aria-busy="true">
+      <span className="sr-only">{text}</span>
+      <div className="sk-stack" aria-hidden>
+        {Array.from({ length: rows }, (_, i) => <i key={i} className={`sk sk-line ${i % 2 ? 'w60' : 'w90'}`} />)}
+      </div>
+    </div>
+  );
+}
+
+/** Member dashboard shape: season tiles plus a few cards. */
+export function DashboardSkeleton() {
+  return (
+    <div className="dash" role="status" aria-busy="true">
+      <span className="sr-only">불러오는 중…</span>
+      <div className="dash-tiles-sk" aria-hidden>{Array.from({ length: 4 }, (_, i) => <div key={i} className="card"><i className="sk sk-line w40" /><i className="sk sk-line w70 tall gap" /></div>)}</div>
+      <div className="dash-cols" aria-hidden>
+        {[0, 1, 2].map(i => (
+          <section className="card" key={i}><i className="sk sk-line w30 tall" /><div className="sk-stack gap-top"><i className="sk sk-line w90" /><i className="sk sk-line w60" /><i className="sk sk-line w45" /></div></section>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export function Segmented<T extends string>({ value, options, onChange, label }: { value: T; options: { id: T; label: string }[]; onChange: (v: T) => void; label: string }) {

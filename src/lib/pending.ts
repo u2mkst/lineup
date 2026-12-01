@@ -50,7 +50,7 @@ export function checkPassword(v: string): PasswordCheck {
 
 /** The text a coach pastes into the team chat: one tap on the link joins the club. */
 export function inviteMessage(teamName: string, code: string): string {
-  return `[${teamName}] 축구방 초대\n아래 링크를 열고 이메일로 가입하면 바로 합류돼요.\n${inviteLink(code)}\n(링크가 안 열리면 합류코드: ${code})`;
+  return `[${teamName}] 초대\n아래 링크를 열고 이메일로 가입하면 바로 합류돼요.\n${inviteLink(code)}\n(링크가 안 열리면 합류코드: ${code})`;
 }
 
 /** Where the confirmation e-mail sends the person back to; carries an invite code so another browser can still join. */

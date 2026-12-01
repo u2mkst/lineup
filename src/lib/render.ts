@@ -222,7 +222,7 @@ function bg(ctx: CanvasRenderingContext2D, w: number, h: number, th: Theme) {
 function brand(ctx: CanvasRenderingContext2D, th: Theme, x: number, y: number, size: number) {
   ctx.textAlign = 'right'; ctx.textBaseline = 'alphabetic';
   ctx.fillStyle = th.brand; ctx.font = `700 ${size}px ${FONT}`;
-  ctx.fillText('⚽ 축구방', x, y);
+  ctx.fillText('⚽ YEONMU FC', x, y);
 }
 
 /** Static line-up image: pitch + formation + bench list. */
