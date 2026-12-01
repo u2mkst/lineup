@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../lib/auth';
 import { deleteMatch, fetchAttendance, fetchMembers, fetchPlayerCodes, fetchPublicSettings, reissuePlayerCode, savePublicSettings, type PublicSettings } from '../../lib/cloud';
+import { MAX_POSTS, parseInstagramPosts } from '../../lib/instagramPosts';
 import { playerLink, playerMessage } from '../../lib/pending';
 import { adminTodos, needsRecord, nextEvent, type AdminSection } from '../../lib/adminTodos';
 import { KIND_COLOR, KIND_LABEL, formatStamp } from '../../lib/matches';
-import { socialLinks } from '../../lib/social';
 import { useRatings } from '../../lib/ratingsStore';
 import { useStore } from '../../lib/store';
 import { useTeamData } from '../../lib/teamData';
@@ -298,10 +298,60 @@ function PublicPageCard() {
   );
 }
 
+const HANDLE_RE = /^[A-Za-z0-9._-]{1,40}$/;
+
+/** Instagram / YouTube accounts of the club and the Instagram posts shown on the homepage. */
+function ChannelsCard() {
+  const settings = useAsync(fetchPublicSettings, []);
+  const cur = settings.data;
+  const [ig, setIg] = useState<string | null>(null);
+  const [yt, setYt] = useState<string | null>(null);
+  const [posts, setPosts] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+
+  const igVal = ig ?? cur?.instagramHandle ?? '';
+  const ytVal = yt ?? cur?.youtubeHandle ?? '';
+  const postsVal = posts ?? (cur?.instagramPosts ?? []).map(c => `https://www.instagram.com/p/${c}/`).join('\n');
+  const parsed = parseInstagramPosts(postsVal);
+  const bad = (v: string) => v.trim() !== '' && !HANDLE_RE.test(v.trim().replace(/^@/, ''));
+  const dirty = !!cur && (igVal.trim().replace(/^@/, '') !== cur.instagramHandle || ytVal.trim().replace(/^@/, '') !== cur.youtubeHandle || parsed.codes.join() !== cur.instagramPosts.join());
+
+  const save = async () => {
+    if (bad(igVal) || bad(ytVal)) { toast('계정 이름은 영문·숫자·._- 로만 적어 주세요', 'error'); return; }
+    setBusy(true);
+    try {
+      await savePublicSettings({ instagramHandle: igVal, youtubeHandle: ytVal, instagramPosts: parsed.codes });
+      settings.setData({ ...cur!, instagramHandle: igVal.trim().replace(/^@/, ''), youtubeHandle: ytVal.trim().replace(/^@/, ''), instagramPosts: parsed.codes });
+      setIg(null); setYt(null); setPosts(null);
+      toast('공식 채널을 저장했어요');
+    } catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(false); }
+  };
+
+  return (
+    <section className="card">
+      <div className="card-title"><h3>공식 채널 (홈페이지)</h3></div>
+      <p className="hint">홈페이지에 유튜브 최신 영상과 인스타그램 게시물이 표시돼요. 유튜브는 계정 이름만 정하면 최신 영상이 자동으로 바뀌고, 인스타그램은 보여줄 게시물 링크를 직접 골라요.</p>
+      <label className="field"><span>인스타그램 계정</span>
+        <input className="text-in" aria-label="인스타그램 계정" value={igVal} maxLength={31} placeholder="예) suwonyeonmufc_u13" onChange={e => setIg(e.target.value)} /></label>
+      <label className="field"><span>유튜브 계정 (@ 뒤의 이름)</span>
+        <input className="text-in" aria-label="유튜브 계정" value={ytVal} maxLength={41} placeholder="예) yeonmufc" onChange={e => setYt(e.target.value)} /></label>
+      <label className="field"><span>보여줄 인스타그램 게시물 (링크를 한 줄에 하나, 최대 {MAX_POSTS}개)</span>
+        <textarea className="text-in intro-in" rows={5} aria-label="인스타그램 게시물 링크" value={postsVal} spellCheck={false} placeholder={'https://www.instagram.com/p/XXXXXXXXXXX/\nhttps://www.instagram.com/reel/YYYYYYYYYYY/'} onChange={e => setPosts(e.target.value)} /></label>
+      <p className="muted small" role="status">
+        게시물 {parsed.codes.length}개{parsed.truncated ? ` · ${MAX_POSTS}개까지만 써요(앞에서부터)` : ''}{parsed.rejected.length ? ` · 읽을 수 없는 줄 ${parsed.rejected.length}개(${parsed.rejected.slice(0, 2).join(', ')}${parsed.rejected.length > 2 ? ' …' : ''})` : ''}
+      </p>
+      <p className="hint">게시물 링크는 인스타그램에서 게시물 오른쪽 위 ⋯ → "링크 복사"로 얻어요. 새 소식을 올릴 때마다 맨 위에 새 링크를 붙여 넣으면 돼요. 공개해도 괜찮은 게시물만 고르세요(학생 이름·얼굴이 보일 수 있어요).</p>
+      <div className="btn-row">
+        <button className="btn sm primary" disabled={busy || !dirty} onClick={() => void save()}>채널 저장</button>
+        <a className="btn sm ghost" href="/info#media" target="_blank" rel="noopener noreferrer">홈페이지에서 확인</a>
+      </div>
+    </section>
+  );
+}
+
 export function SettingsSection() {
   const user = useAuth(s => s.user);
   const signOut = useAuth(s => s.signOut);
-  const social = socialLinks();
   return (
     <>
       <Heading title="구단 설정" />
@@ -313,14 +363,7 @@ export function SettingsSection() {
         <p className="hint">구단 이름, 선수 등록, 첫 일정, 팀원 초대를 한 화면씩 차례로 다시 진행해요.</p>
         <a className="btn ghost sm" href="/#/setup">마법사 열기</a>
       </section>
-      <section className="card">
-        <div className="card-title"><h3>공식 채널</h3></div>
-        <p className="hint">홈 화면의 바로가기 카드에 쓰이는 주소예요. 바꾸려면 배포 환경변수(VITE_INSTAGRAM_HANDLE, VITE_YOUTUBE_HANDLE, 유튜브 최신 영상은 VITE_YOUTUBE_CHANNEL_ID)를 수정해요.</p>
-        <ul className="adm-links">
-          <li><b>Instagram</b> <a className="link" href={social.instagram.url} target="_blank" rel="noopener noreferrer">@{social.instagram.handle}</a></li>
-          <li><b>YouTube</b> <a className="link" href={social.youtube.url} target="_blank" rel="noopener noreferrer">@{social.youtube.handle}</a>{social.youtube.uploadsEmbed ? ' · 최신 영상 재생 켜짐' : ''}</li>
-        </ul>
-      </section>
+      <ChannelsCard />
       <section className="card">
         <div className="card-title"><h3>내 계정</h3></div>
         <p className="muted small">{user?.email}</p>

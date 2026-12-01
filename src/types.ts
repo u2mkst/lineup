@@ -204,4 +204,6 @@ export interface PublicOverview {
   intro?: string;
   /** season top scorers; only present when the admin switched player names on */
   scorers?: { name: string; number: string; goals: number }[];
+  /** the club's channels; Instagram posts are the post codes the admin picked */
+  social?: { instagram: { handle: string; posts: string[] }; youtube: { handle: string } };
 }
