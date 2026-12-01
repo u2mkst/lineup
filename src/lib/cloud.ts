@@ -198,7 +198,7 @@ export interface RecordDraft {
   oppScore: number;
   quarters: QuarterScore[];
   potmPlayerId: string | null;
-  stats: { playerId: string; played: boolean; goals: number; assists: number }[];
+  stats: { playerId: string; goals: number }[];
 }
 
 /** Stores a result and the per-player numbers; the match becomes "finished". */
@@ -209,8 +209,8 @@ export async function saveRecord(matchId: string, r: RecordDraft): Promise<void>
   if (error) throw explain(error);
   const del = await db().from('match_stats').delete().eq('match_id', matchId);
   if (del.error) throw explain(del.error);
-  const rows = r.stats.filter(x => x.played || x.goals || x.assists).map(x => ({
-    match_id: matchId, player_id: x.playerId, played: x.played || x.goals > 0 || x.assists > 0, goals: x.goals, assists: x.assists,
+  const rows = r.stats.filter(x => x.goals > 0).map(x => ({
+    match_id: matchId, player_id: x.playerId, goals: x.goals,
   }));
   if (rows.length) {
     const ins = await db().from('match_stats').insert(rows);
@@ -219,9 +219,9 @@ export async function saveRecord(matchId: string, r: RecordDraft): Promise<void>
 }
 
 export async function fetchStats(): Promise<MatchStat[]> {
-  const { data, error } = await db().from('match_stats').select('match_id, player_id, played, goals, assists').limit(10000);
+  const { data, error } = await db().from('match_stats').select('match_id, player_id, goals').limit(10000);
   if (error) throw explain(error);
-  return (data ?? []).map(r => ({ matchId: r.match_id as string, playerId: r.player_id as string, played: !!r.played, goals: Number(r.goals), assists: Number(r.assists) }));
+  return (data ?? []).map(r => ({ matchId: r.match_id as string, playerId: r.player_id as string, goals: Number(r.goals) }));
 }
 
 // ───────── attendance ─────────
@@ -442,4 +442,11 @@ export async function saveRating(playerId: string, r: Rating): Promise<void> {
   const row = { player_id: playerId, ...Object.fromEntries(RATING_KEYS.map(k => [k, Math.min(10, Math.max(1, Math.round(r[k])))])), memo: r.memo?.trim() || null, updated_at: new Date().toISOString() };
   const { error } = await db().from('player_ratings').upsert(row, { onConflict: 'player_id' });
   if (error) throw explain(error);
+}
+
+/** Save only a match score from the admin bulk-results screen. */
+export async function saveMatchResult(matchId: string, ourScore: number, oppScore: number): Promise<void> {
+  const { data, error } = await db().from('matches').update({ status: 'finished', our_score: ourScore, opp_score: oppScore }).eq('id', matchId).select('id');
+  if (error) throw explain(error);
+  if (!data || data.length === 0) throw explain({ code: '42501' });
 }
