@@ -50,8 +50,8 @@ export function playerBoard(matches:Match[],stats:MatchStat[],roster:Player[]):P
   return {goals:top(lines,l=>l.goals),potm:top(lines,l=>l.potm)};
 }
 export function headToHead(matches:Match[],opponent:string):{wins:number;draws:number;losses:number} {
-  const key=opponent.replace(/\\s+/g,'').toLowerCase();
-  const ms=key?matches.filter(m=>isPlayed(m)&&m.opponent.replace(/\\s+/g,'').toLowerCase()===key):[];
+  const key=opponent.replace(/\s+/g,'').toLowerCase();
+  const ms=key?matches.filter(m=>isPlayed(m)&&m.opponent.replace(/\s+/g,'').toLowerCase()===key):[];
   const wins=ms.filter(m=>m.ourScore!>m.oppScore!).length, draws=ms.filter(m=>m.ourScore===m.oppScore).length;
   return {wins,draws,losses:ms.length-wins-draws};
 }
