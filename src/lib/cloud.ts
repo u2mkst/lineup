@@ -1,9 +1,10 @@
 import type {
-  Attend, EventKind, EventStatus, Match, MatchStat, Member, Player, Pos, Post, PostComment, QuarterScore, Rating, Role, Tactic, TacticComment,
+  Attend, EventKind, EventStatus, Match, MatchStat, Member, Player, Pos, Post, PostComment, PublicOverview, QuarterScore, Rating, Role, Tactic, TacticComment,
 } from '../types';
 import { RATING_KEYS } from '../types';
+import type { PastMatchRow } from './bulkMatches';
 import { sortRoster } from './roster';
-import { supabase } from './supabase';
+import { supabase, supabaseConfig } from './supabase';
 import { normalizePlayer, normalizeTactic } from './validate';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -442,6 +443,133 @@ export async function saveRating(playerId: string, r: Rating): Promise<void> {
   const row = { player_id: playerId, ...Object.fromEntries(RATING_KEYS.map(k => [k, Math.min(10, Math.max(1, Math.round(r[k])))])), memo: r.memo?.trim() || null, updated_at: new Date().toISOString() };
   const { error } = await db().from('player_ratings').upsert(row, { onConflict: 'player_id' });
   if (error) throw explain(error);
+}
+
+// ───────── 선수별 가입 코드 ─────────
+
+export interface PlayerCode {
+  playerId: string;
+  code: string;
+  /** the ID the player chose (once signed up) */
+  username: string | null;
+  /** an account is linked to this player */
+  claimed: boolean;
+  /** the current code was already used (it cannot be used again) */
+  used: boolean;
+}
+
+/** Admin only: every player's personal sign-up code and whether they have joined. */
+export async function fetchPlayerCodes(): Promise<Record<string, PlayerCode>> {
+  const { data, error } = await db().from('player_codes').select('player_id, code, username, claimed_by, used_at');
+  if (error) throw explain(error);
+  return Object.fromEntries((data ?? []).map(r => [r.player_id as string, {
+    playerId: r.player_id as string, code: r.code as string, username: (r.username as string | null) ?? null, claimed: !!r.claimed_by, used: !!r.used_at,
+  }]));
+}
+
+/** Admin: a fresh code. For a player who already has an account it lets them set a new password. */
+export async function reissuePlayerCode(playerId: string): Promise<string> {
+  const { data, error } = await db().rpc('reissue_player_code', { pid: playerId });
+  if (error) throw explain(error);
+  return data as string;
+}
+
+const CLAIM_ERRORS: Record<string, string> = {
+  bad_code: '코드가 맞지 않아요. 감독에게 받은 코드를 다시 확인해 주세요.',
+  used: '이미 사용한 코드예요. 로그인해 주세요. 비밀번호를 잊었다면 감독에게 새 코드를 요청하세요.',
+  username_taken: '이미 쓰고 있는 아이디예요. 다른 아이디를 골라 주세요.',
+  invalid_username: '아이디는 영문 소문자·숫자·밑줄(_) 3~20자로 만들어 주세요.',
+  weak_password: '비밀번호는 6자 이상으로 정해 주세요.',
+};
+
+export interface CodeInfo { playerName: string; recovery: boolean; username: string | null }
+
+async function callClaim<T>(body: Record<string, unknown>): Promise<T> {
+  if (!supabaseConfig.url) throw new Error('서버가 연결되어 있지 않아요');
+  let res: Response;
+  try {
+    res = await fetch(`${supabaseConfig.url}/functions/v1/claim-player`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: supabaseConfig.key, Authorization: `Bearer ${supabaseConfig.key}` },
+      body: JSON.stringify(body),
+    });
+  } catch {
+    throw new Error('인터넷 연결을 확인해 주세요.');
+  }
+  const data = (await res.json().catch(() => ({}))) as { error?: string };
+  if (!res.ok) throw new Error(CLAIM_ERRORS[data.error ?? ''] ?? '잠시 후 다시 시도해 주세요.');
+  return data as T;
+}
+
+/** Whose code is this? (so the player can confirm it is really them before choosing a password) */
+export const checkPlayerCode = (code: string) => callClaim<CodeInfo>({ action: 'check', code });
+
+/** Creates the account (or resets the password of an existing one) and returns the ID to sign in with. */
+export const claimPlayerCode = (b: { code: string; username?: string; password: string }) =>
+  callClaim<{ ok: true; username: string }>({ action: 'claim', ...b });
+
+// ───────── 공개 페이지 (/info) ─────────
+
+const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
+const str = (v: unknown) => (typeof v === 'string' ? v : '');
+
+/** Anyone, signed in or not. The server decides what is public; this only shapes the answer. */
+export async function fetchPublicOverview(): Promise<PublicOverview> {
+  const { data, error } = await db().rpc('public_overview');
+  if (error) throw explain(error);
+  const d = (data ?? {}) as Record<string, unknown>;
+  const list = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
+  if (!d.enabled) return { enabled: false, name: str(d.name) };
+  const r = (d.record ?? {}) as Record<string, unknown>;
+  return {
+    enabled: true,
+    name: str(d.name),
+    record: { year: num(r.year), games: num(r.games), wins: num(r.wins), draws: num(r.draws), losses: num(r.losses), goalsFor: num(r.goalsFor), goalsAgainst: num(r.goalsAgainst) },
+    results: list(d.results).map(x => ({ kickoff: str(x.kickoff), opponent: str(x.opponent), venue: str(x.venue) || null, ourScore: num(x.ourScore), oppScore: num(x.oppScore) })),
+    upcoming: list(d.upcoming).map(x => ({ kickoff: str(x.kickoff), opponent: str(x.opponent), venue: str(x.venue) || null })),
+  };
+}
+
+/** Admin: is the public page switched on? */
+export async function fetchPublicPageFlag(): Promise<boolean> {
+  const { data, error } = await db().from('team').select('public_page').eq('singleton', true).maybeSingle();
+  if (error) throw explain(error);
+  return data?.public_page !== false;
+}
+
+export async function setPublicPageFlag(on: boolean): Promise<void> {
+  const { data, error } = await db().from('team').update({ public_page: on }).eq('singleton', true).select('public_page');
+  if (error) throw explain(error);
+  if (!data?.length) throw explain({ code: '42501' });
+}
+
+// ───────── 지난 경기 일괄 입력 ─────────
+
+/**
+
+ * Saves many already-played matches with their results and scorers in two requests, all or nothing:
+ * the matches go in as "finished" in one insert, then the goal rows in another (undoing the matches if that fails).
+ */
+export async function importPastMatches(rows: PastMatchRow[]): Promise<number> {
+  if (rows.length === 0) return 0;
+  const payload = rows.map(r => ({
+    kind: 'match', title: `vs ${r.opponent}`.slice(0, 40), opponent: r.opponent, kickoff: r.kickoff, venue: r.venue || null,
+    status: 'finished', our_score: r.ourScore, opp_score: r.oppScore, quarters: [],
+  }));
+  const ins = await db().from('matches').insert(payload).select('id, kickoff, opponent');
+  if (ins.error) throw explain(ins.error);
+  const created = (ins.data ?? []) as { id: string; kickoff: string; opponent: string }[];
+  const same = (c: { kickoff: string; opponent: string }, r: PastMatchRow) => c.opponent === r.opponent && Date.parse(c.kickoff) === Date.parse(r.kickoff!);
+  const ids = rows.map((r, i) => (created[i] && same(created[i], r) ? created[i] : created.find(c => same(c, r)))?.id);
+
+  const stats = rows.flatMap((r, i) => r.stats.filter(s => s.goals > 0).map(s => ({ match_id: ids[i], player_id: s.playerId, goals: s.goals })));
+  const undo = async () => { if (created.length) await db().from('matches').delete().in('id', created.map(c => c.id)); };
+  if (stats.some(s => !s.match_id)) { await undo(); throw new Error('저장 결과를 확인하지 못했어요. 다시 시도해 주세요.'); }
+  if (stats.length) {
+    const st = await db().from('match_stats').insert(stats);
+    if (st.error) { await undo(); throw explain(st.error); }
+  }
+  return created.length;
 }
 
 /** Save only a match score from the admin bulk-results screen. */

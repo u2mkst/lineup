@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Editor } from './components/Editor';
+import { PublicInfo, isInfoPath } from './components/PublicInfo';
 import { Home } from './components/Home';
 import { PublicView } from './components/PublicView';
 import { SharedImport } from './components/SharedImport';
-import { AdminPage } from './components/team/Admin';
-import { JoinScreen, LinkPlayerScreen, LoginScreen, Splash } from './components/team/AuthScreens';
+import { AdminApp, isAdminPath } from './components/admin/AdminApp';
+import { JoinScreen, LoginScreen, Splash } from './components/team/AuthScreens';
 import { AdminSetup, InstallGuide } from './components/team/Onboarding';
 import { BoardPage, PostPage } from './components/team/Board';
 import { EventPage } from './components/team/EventPage';
@@ -29,6 +30,12 @@ function LocalApp({ route }: { route: Route }) {
   return <Home onOpen={id => go(paths.editor(id))} />;
 }
 
+/** The old in-app #/admin address now lives at /admin. */
+function GoAdmin() {
+  useEffect(() => { location.replace('/admin'); }, []);
+  return <Splash />;
+}
+
 const TAB_OF: Partial<Record<Route['name'], TabId>> = { home: 'home', schedule: 'schedule', records: 'records', tactics: 'tactics', more: 'more' };
 
 function TeamApp({ route }: { route: Route }) {
@@ -48,13 +55,13 @@ function TeamApp({ route }: { route: Route }) {
       case 'roster': return <RosterPage />;
       case 'board': return <BoardPage />;
       case 'post': return <PostPage key={route.id} id={route.id} />;
-      case 'admin': return <AdminPage />;
+      case 'admin': return <GoAdmin />;
       case 'me': return <MePage />;
       default: return <HomeDashboard />;
     }
   })();
   const parent: Partial<Record<Route['name'], TabId>> = { event: 'schedule', roster: 'more', board: 'more', post: 'more', admin: 'more', me: 'more' };
-  return <Shell active={TAB_OF[route.name] ?? parent[route.name] ?? 'home'}>{page}</Shell>;
+  return <Shell active={TAB_OF[route.name] ?? parent[route.name] ?? 'home'} wide={route.name === 'home'}>{page}</Shell>;
 }
 
 const INSTALL_KEY = 'chukgubang:install-seen';
@@ -64,25 +71,28 @@ const markInstallSeen = () => { try { localStorage.setItem(INSTALL_KEY, '1'); } 
 /** Remember an invite / setup link so it survives e-mail confirmation and page reloads. */
 function capture(route: Route) {
   if (route.name === 'invite' && route.code) savePending({ kind: 'invite', code: route.code });
+  if (route.name === 'code' && route.code) savePending({ kind: 'player', code: route.code });
   if (route.name === 'setup' && route.code) savePending({ kind: 'setup', code: route.code });
 }
 
-/** Everything behind the team wall: sign in, join (link or code), (optionally) link a player, then the app. */
+/**
+ * Everything behind the team wall: sign in, join (link or code), then the app. Staff have no player profile, so nobody is
+ * asked "who are you?": players are linked by their personal code, and anyone else can link later under 내 프로필.
+ */
 function TeamGate({ route }: { route: Route }) {
   const ready = useAuth(s => s.ready);
   const user = useAuth(s => s.user);
   const member = useAuth(s => s.member);
   const isAdmin = useAuth(s => s.isAdmin);
-  const [skipped, setSkipped] = useState(() => { try { return localStorage.getItem('chukgubang:skip-link') === user?.id; } catch { return false; } });
   const [tipDone, setTipDone] = useState(installSeen);
 
   capture(route);
 
   // Signing out must not leave the next person on the previous person's page.
-  useEffect(() => { if (ready && !user && location.hash && location.hash !== '#/' && route.name !== 'invite' && route.name !== 'setup') go(paths.home); }, [ready, user, route.name]);
+  useEffect(() => { if (ready && !user && location.hash && location.hash !== '#/' && route.name !== 'invite' && route.name !== 'setup' && route.name !== 'code') go(paths.home); }, [ready, user, route.name]);
 
   // Members have no use for a join link; non-admins no use for the setup wizard.
-  const stray = !!member && (route.name === 'invite' || (route.name === 'setup' && !isAdmin));
+  const stray = !!member && (route.name === 'invite' || route.name === 'code' || (route.name === 'setup' && !isAdmin));
   useEffect(() => {
     if (!member) return;
     if (readPending()) clearPending();
@@ -94,9 +104,6 @@ function TeamGate({ route }: { route: Route }) {
   if (!member) return <JoinScreen />;
   if (stray) return <Splash />;
   if (route.name === 'setup') return <AdminSetup onDone={() => { markInstallSeen(); setTipDone(true); go(paths.home); }} />;
-  if (!member.playerId && !skipped && route.name !== 'me') {
-    return <LinkPlayerScreen onSkip={() => { try { localStorage.setItem('chukgubang:skip-link', user.id); } catch { /* ignore */ } setSkipped(true); }} />;
-  }
   if (!tipDone && route.name === 'home' && shouldSuggestInstall()) {
     return <InstallGuide final onDone={() => { markInstallSeen(); setTipDone(true); }} />;
   }
@@ -105,5 +112,7 @@ function TeamGate({ route }: { route: Route }) {
 
 export default function App() {
   const route = useRoute();
+  if (isAdminPath()) return <AdminApp />;
+  if (isInfoPath()) return <PublicInfo />;
   return cloudEnabled ? <TeamGate route={route} /> : <LocalApp route={route} />;
 }
