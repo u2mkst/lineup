@@ -513,13 +513,21 @@ export const claimPlayerCode = (b: { code: string; username?: string; password: 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
 
+function socialOf(v: unknown): PublicOverview['social'] {
+  const d = (v ?? {}) as { instagram?: { handle?: unknown; posts?: unknown }; youtube?: { handle?: unknown } };
+  return {
+    instagram: { handle: str(d.instagram?.handle), posts: Array.isArray(d.instagram?.posts) ? (d.instagram!.posts as unknown[]).map(str).filter(Boolean) : [] },
+    youtube: { handle: str(d.youtube?.handle) },
+  };
+}
+
 /** Anyone, signed in or not. The server decides what is public; this only shapes the answer. */
 export async function fetchPublicOverview(): Promise<PublicOverview> {
   const { data, error } = await db().rpc('public_overview');
   if (error) throw explain(error);
   const d = (data ?? {}) as Record<string, unknown>;
   const list = (v: unknown) => (Array.isArray(v) ? (v as Record<string, unknown>[]) : []);
-  if (!d.enabled) return { enabled: false, name: str(d.name) };
+  if (!d.enabled) return { enabled: false, name: str(d.name), social: socialOf(d.social) };
   const r = (d.record ?? {}) as Record<string, unknown>;
   return {
     enabled: true,
@@ -527,18 +535,43 @@ export async function fetchPublicOverview(): Promise<PublicOverview> {
     record: { year: num(r.year), games: num(r.games), wins: num(r.wins), draws: num(r.draws), losses: num(r.losses), goalsFor: num(r.goalsFor), goalsAgainst: num(r.goalsAgainst) },
     results: list(d.results).map(x => ({ kickoff: str(x.kickoff), opponent: str(x.opponent), venue: str(x.venue) || null, ourScore: num(x.ourScore), oppScore: num(x.oppScore) })),
     upcoming: list(d.upcoming).map(x => ({ kickoff: str(x.kickoff), opponent: str(x.opponent), venue: str(x.venue) || null })),
+    intro: str(d.intro),
+    social: socialOf(d.social),
+    ...(Array.isArray(d.scorers) ? { scorers: list(d.scorers).map(x => ({ name: str(x.name), number: str(x.number), goals: num(x.goals) })) } : {}),
   };
 }
 
-/** Admin: is the public page switched on? */
-export async function fetchPublicPageFlag(): Promise<boolean> {
-  const { data, error } = await db().from('team').select('public_page').eq('singleton', true).maybeSingle();
-  if (error) throw explain(error);
-  return data?.public_page !== false;
+export interface PublicSettings {
+  enabled: boolean;
+  intro: string;
+  /** show the season top scorers (player names) on the public page */
+  scorers: boolean;
+  instagramHandle: string;
+  youtubeHandle: string;
+  /** codes of the Instagram posts shown on the homepage (at most 6) */
+  instagramPosts: string[];
 }
 
-export async function setPublicPageFlag(on: boolean): Promise<void> {
-  const { data, error } = await db().from('team').update({ public_page: on }).eq('singleton', true).select('public_page');
+/** Admin: how the public homepage is set up. */
+export async function fetchPublicSettings(): Promise<PublicSettings> {
+  const { data, error } = await db().from('team').select('public_page, intro, public_scorers, instagram_handle, youtube_handle, instagram_posts').eq('singleton', true).maybeSingle();
+  if (error) throw explain(error);
+  return {
+    enabled: data?.public_page !== false, intro: str(data?.intro), scorers: data?.public_scorers === true,
+    instagramHandle: str(data?.instagram_handle), youtubeHandle: str(data?.youtube_handle),
+    instagramPosts: Array.isArray(data?.instagram_posts) ? (data!.instagram_posts as unknown[]).map(str).filter(Boolean) : [],
+  };
+}
+
+export async function savePublicSettings(patch: Partial<PublicSettings>): Promise<void> {
+  const row: Record<string, unknown> = {};
+  if (patch.enabled !== undefined) row.public_page = patch.enabled;
+  if (patch.intro !== undefined) row.intro = patch.intro.trim() || null;
+  if (patch.scorers !== undefined) row.public_scorers = patch.scorers;
+  if (patch.instagramHandle !== undefined) row.instagram_handle = patch.instagramHandle.trim().replace(/^@/, '') || null;
+  if (patch.youtubeHandle !== undefined) row.youtube_handle = patch.youtubeHandle.trim().replace(/^@/, '') || null;
+  if (patch.instagramPosts !== undefined) row.instagram_posts = patch.instagramPosts;
+  const { data, error } = await db().from('team').update(row).eq('singleton', true).select('singleton');
   if (error) throw explain(error);
   if (!data?.length) throw explain({ code: '42501' });
 }

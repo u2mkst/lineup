@@ -1,4 +1,5 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { fetchPublicOverview } from '../../lib/cloud';
 import { OUTCOME_LABEL, form, recentResults, scoreboard } from '../../lib/dashboard';
 import { formatStamp } from '../../lib/matches';
 import { paths } from '../../lib/route';
@@ -115,9 +116,13 @@ export function ScoringCard({ matches, stats, season }: Pick<Props, 'matches' | 
   );
 }
 
-/** Links to the club's Instagram and YouTube; the latest uploads play inline when the channel id is configured. */
+/** Links to the club's Instagram and YouTube (handles come from the admin settings). */
 export function SocialCards() {
-  const s = useMemo(() => socialLinks(), []);
+  const [saved, setSaved] = useState<{ instagram?: string; youtube?: string }>({});
+  useEffect(() => {
+    fetchPublicOverview().then(d => setSaved({ instagram: d.social?.instagram.handle, youtube: d.social?.youtube.handle })).catch(() => undefined);
+  }, []);
+  const s = useMemo(() => socialLinks(undefined, saved), [saved]);
   return (
     <section className="social" aria-label="공식 채널">
       <a className="soc ig" href={s.instagram.url} target="_blank" rel="noopener noreferrer">
@@ -130,12 +135,6 @@ export function SocialCards() {
         <span><strong>YouTube</strong><small>@{s.youtube.handle}</small></span>
         <IconExternal width={16} height={16} />
       </a>
-      {s.youtube.uploadsEmbed && (
-        <div className="yt-embed">
-          <iframe src={s.youtube.uploadsEmbed} title={`${s.youtube.handle} 최신 영상`} loading="lazy" referrerPolicy="strict-origin-when-cross-origin"
-            allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen />
-        </div>
-      )}
     </section>
   );
 }
