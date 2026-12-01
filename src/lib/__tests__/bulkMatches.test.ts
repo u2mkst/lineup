@@ -30,14 +30,19 @@ describe('bulk past matches', () => {
     expect([b.ourScore, b.oppScore]).toEqual([2, 0]);
   });
 
-  it('reads scorers, assisters and players who took part, with counts', () => {
-    const [r] = parse('2026-07-16 상현중 10:3 득점 김태완2 김하민 x3 이유찬(4) 도움 #8 2, 이유찬 출전 강예준');
+  it('reads scorers with counts', () => {
+    const [r] = parse('2026-07-16 상현중 10:3 득점 김태완2 김하민 x3 이유찬(4)');
     expect(r.errors).toEqual([]);
-    const by = Object.fromEntries(r.stats.map(s => [s.playerId, s]));
-    expect(by.p7).toMatchObject({ goals: 2, assists: 0, played: true });
-    expect(by.p8).toMatchObject({ goals: 3, assists: 2 });
-    expect(by.p9).toMatchObject({ goals: 4, assists: 1 });
-    expect(by.p1).toMatchObject({ goals: 0, assists: 0, played: true });
+    expect(Object.fromEntries(r.stats.map(s => [s.playerId, s.goals]))).toEqual({ p7: 2, p8: 3, p9: 4 });
+    expect(r.ignored).toBe(false);
+  });
+
+  it('recognises 도움 and 출전 but does not record them (and keeps them out of the place name)', () => {
+    const [r] = parse('2026-07-16 상현중 10:3 상현레스피아 득점 김태완 도움 이유찬 출전 강예준');
+    expect(r.errors).toEqual([]);
+    expect(r.venue).toBe('상현레스피아');
+    expect(r.stats).toEqual([{ playerId: 'p7', goals: 1 }]);
+    expect(r.ignored).toBe(true);
   });
 
   it('a bare number after a name is its count, and "#7"/"7번" give a shirt number', () => {
@@ -54,9 +59,8 @@ describe('bulk past matches', () => {
     expect(parse('7/16 상현중 10:3 득점 #20')[0].errors).toEqual([]);
   });
 
-  it('rejects goals or assists above the final score', () => {
+  it('rejects goals above the final score', () => {
     expect(parse('7/16 상현중 2:1 득점 김태완3')[0].errors.join(' ')).toMatch(/득점자 합계/);
-    expect(parse('7/16 상현중 2:1 도움 김태완3')[0].errors.join(' ')).toMatch(/도움 합계/);
     expect(parse('7/16 상현중 3:1 득점 김태완2')[0].errors).toEqual([]); // fewer scorers than goals is fine
   });
 
@@ -82,7 +86,7 @@ describe('bulk past matches', () => {
   });
 
   it('reads spreadsheet rows, with a header row or by position', () => {
-    const withHeader = parse('날짜\t상대\t점수\t장소\t득점\t도움\n2026-07-16\t상현중\t10:3\t상현레스피아\t김태완2 김하민\t이유찬\n2026-07-23\t서초FC\t1:0\t\t김태완\t');
+    const withHeader = parse('날짜\t상대\t점수\t장소\t득점\n2026-07-16\t상현중\t10:3\t상현레스피아\t김태완2 김하민\n2026-07-23\t서초FC\t1:0\t\t김태완');
     expect(withHeader.map(r => r.errors)).toEqual([[], []]);
     expect(withHeader[0]).toMatchObject({ opponent: '상현중', venue: '상현레스피아', ourScore: 10, oppScore: 3 });
     expect(withHeader[0].stats.find(s => s.playerId === 'p7')?.goals).toBe(2);

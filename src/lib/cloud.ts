@@ -199,7 +199,7 @@ export interface RecordDraft {
   oppScore: number;
   quarters: QuarterScore[];
   potmPlayerId: string | null;
-  stats: { playerId: string; played: boolean; goals: number; assists: number }[];
+  stats: { playerId: string; goals: number }[];
 }
 
 /** Stores a result and the per-player numbers; the match becomes "finished". */
@@ -210,8 +210,8 @@ export async function saveRecord(matchId: string, r: RecordDraft): Promise<void>
   if (error) throw explain(error);
   const del = await db().from('match_stats').delete().eq('match_id', matchId);
   if (del.error) throw explain(del.error);
-  const rows = r.stats.filter(x => x.played || x.goals || x.assists).map(x => ({
-    match_id: matchId, player_id: x.playerId, played: x.played || x.goals > 0 || x.assists > 0, goals: x.goals, assists: x.assists,
+  const rows = r.stats.filter(x => x.goals > 0).map(x => ({
+    match_id: matchId, player_id: x.playerId, goals: x.goals,
   }));
   if (rows.length) {
     const ins = await db().from('match_stats').insert(rows);
@@ -220,9 +220,9 @@ export async function saveRecord(matchId: string, r: RecordDraft): Promise<void>
 }
 
 export async function fetchStats(): Promise<MatchStat[]> {
-  const { data, error } = await db().from('match_stats').select('match_id, player_id, played, goals, assists').limit(10000);
+  const { data, error } = await db().from('match_stats').select('match_id, player_id, goals').limit(10000);
   if (error) throw explain(error);
-  return (data ?? []).map(r => ({ matchId: r.match_id as string, playerId: r.player_id as string, played: !!r.played, goals: Number(r.goals), assists: Number(r.assists) }));
+  return (data ?? []).map(r => ({ matchId: r.match_id as string, playerId: r.player_id as string, goals: Number(r.goals) }));
 }
 
 // ───────── attendance ─────────
@@ -546,8 +546,9 @@ export async function setPublicPageFlag(on: boolean): Promise<void> {
 // ───────── 지난 경기 일괄 입력 ─────────
 
 /**
- * Saves many already-played matches with their results and player numbers in two requests, all or nothing:
- * the matches go in as "finished" in one insert, then the player rows in another (undoing the matches if that fails).
+
+ * Saves many already-played matches with their results and scorers in two requests, all or nothing:
+ * the matches go in as "finished" in one insert, then the goal rows in another (undoing the matches if that fails).
  */
 export async function importPastMatches(rows: PastMatchRow[]): Promise<number> {
   if (rows.length === 0) return 0;
@@ -561,7 +562,7 @@ export async function importPastMatches(rows: PastMatchRow[]): Promise<number> {
   const same = (c: { kickoff: string; opponent: string }, r: PastMatchRow) => c.opponent === r.opponent && Date.parse(c.kickoff) === Date.parse(r.kickoff!);
   const ids = rows.map((r, i) => (created[i] && same(created[i], r) ? created[i] : created.find(c => same(c, r)))?.id);
 
-  const stats = rows.flatMap((r, i) => r.stats.map(s => ({ match_id: ids[i], player_id: s.playerId, played: s.played || s.goals > 0 || s.assists > 0, goals: s.goals, assists: s.assists })));
+  const stats = rows.flatMap((r, i) => r.stats.filter(s => s.goals > 0).map(s => ({ match_id: ids[i], player_id: s.playerId, goals: s.goals })));
   const undo = async () => { if (created.length) await db().from('matches').delete().in('id', created.map(c => c.id)); };
   if (stats.some(s => !s.match_id)) { await undo(); throw new Error('저장 결과를 확인하지 못했어요. 다시 시도해 주세요.'); }
   if (stats.length) {
@@ -569,4 +570,11 @@ export async function importPastMatches(rows: PastMatchRow[]): Promise<number> {
     if (st.error) { await undo(); throw explain(st.error); }
   }
   return created.length;
+}
+
+/** Save only a match score from the admin bulk-results screen. */
+export async function saveMatchResult(matchId: string, ourScore: number, oppScore: number): Promise<void> {
+  const { data, error } = await db().from('matches').update({ status: 'finished', our_score: ourScore, opp_score: oppScore }).eq('id', matchId).select('id');
+  if (error) throw explain(error);
+  if (!data || data.length === 0) throw explain({ code: '42501' });
 }

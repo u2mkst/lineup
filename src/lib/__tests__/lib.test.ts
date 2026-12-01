@@ -496,7 +496,7 @@ describe('bulk player entry', () => {
 describe('dashboard data', () => {
   const m = (id: string, kickoff: string, us: number, opp: number, extra: Record<string, unknown> = {}) =>
     ({ id, kind: 'match', title: id, opponent: id, kickoff, venue: null, notes: null, tacticId: null, status: 'finished', ourScore: us, oppScore: opp, quarters: [], potmPlayerId: null, voteDeadline: null, ...extra }) as never;
-  const s = (matchId: string, playerId: string, goals: number, assists = 0) => ({ matchId, playerId, played: true, goals, assists }) as never;
+  const s = (matchId: string, playerId: string, goals: number) => ({ matchId, playerId, goals }) as never;
   const roster = [{ id: 'a', number: '9', name: '가나', pos: 'FW' }, { id: 'b', number: '7', name: '다라', pos: 'MF' }, { id: 'c', number: '5', name: '마바', pos: 'DF' }] as never[];
 
   it('lists the newest finished matches with scorers, most goals first', async () => {
@@ -513,13 +513,11 @@ describe('dashboard data', () => {
   it('ranks scorers with shared places for ties and ignores zeros and unknown players', async () => {
     const { scoreboard } = await import('../dashboard');
     const ms = [m('m1', '2026-03-01T10:00:00Z', 4, 0), m('m2', '2026-04-01T10:00:00Z', 2, 0)];
-    const st = [s('m1', 'a', 2, 1), s('m1', 'b', 2), s('m1', 'c', 0, 0), s('m2', 'a', 1), s('m2', 'zz', 9)];
-    const goals = scoreboard(ms, st, roster, 2026, 'goals');
-    expect(goals.map(r => [r.playerId, r.value, r.rank])).toEqual([['a', 3, 1], ['b', 2, 2]]);
-    const pts = scoreboard(ms, st, roster, 2026, 'points');
-    expect(pts[0]).toMatchObject({ playerId: 'a', value: 4 });
-    expect(scoreboard(ms, st, roster, 2025, 'goals')).toEqual([]);
-    const tie = scoreboard(ms, [s('m1', 'a', 2), s('m1', 'b', 2), s('m2', 'c', 1)], roster, 2026, 'goals');
+    const st = [s('m1', 'a', 2), s('m1', 'b', 2), s('m1', 'c', 0), s('m2', 'a', 1), s('m2', 'zz', 9)];
+    const goals = scoreboard(ms, st, roster, 2026);
+    expect(goals.map(r => [r.playerId, r.goals, r.rank])).toEqual([['a', 3, 1], ['b', 2, 2]]);
+    expect(scoreboard(ms, st, roster, 2025)).toEqual([]);
+    const tie = scoreboard(ms, [s('m1', 'a', 2), s('m1', 'b', 2), s('m2', 'c', 1)], roster, 2026);
     expect(tie.map(r => r.rank)).toEqual([1, 1, 3]);
   });
 

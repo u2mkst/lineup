@@ -39,26 +39,23 @@ export function form(matches: Match[], season: number, n = 5): Outcome[] {
     .map(outcomeOf);
 }
 
-export type ScoreKind = 'goals' | 'assists' | 'points';
-
 export interface ScoreRow {
   rank: number;
   playerId: string;
-  value: number;
-  games: number;
+  goals: number;
 }
 
-/** Leaderboard with shared ranks for ties (1, 1, 3, …). Only players with at least one. */
-export function scoreboard(matches: Match[], stats: MatchStat[], roster: Player[], season: number, kind: ScoreKind, limit = 5): ScoreRow[] {
+/** Top scorers of the season, with shared ranks for ties (1, 1, 3, …). Only players with at least one goal. */
+export function scoreboard(matches: Match[], stats: MatchStat[], roster: Player[], season: number, limit = 5): ScoreRow[] {
   const lines: PlayerLine[] = playerLines(matches.filter(m => seasonOf(m.kickoff) === season), stats, roster);
   const known = new Set(roster.map(p => p.id));
   const sorted = lines
-    .filter(l => known.has(l.playerId) && l[kind] > 0)
-    .sort((a, b) => b[kind] - a[kind] || a.games - b.games || a.playerId.localeCompare(b.playerId));
+    .filter(l => known.has(l.playerId) && l.goals > 0)
+    .sort((a, b) => b.goals - a.goals || a.playerId.localeCompare(b.playerId));
   const rows: ScoreRow[] = [];
   sorted.forEach((l, i) => {
-    const rank = i > 0 && sorted[i - 1][kind] === l[kind] ? rows[i - 1].rank : i + 1;
-    rows.push({ rank, playerId: l.playerId, value: l[kind], games: l.games });
+    const rank = i > 0 && sorted[i - 1].goals === l.goals ? rows[i - 1].rank : i + 1;
+    rows.push({ rank, playerId: l.playerId, goals: l.goals });
   });
   return rows.filter(r => r.rank <= limit);
 }

@@ -1,5 +1,5 @@
-import { useMemo, useState } from 'react';
-import { OUTCOME_LABEL, form, recentResults, scoreboard, type ScoreKind } from '../../lib/dashboard';
+import { useMemo } from 'react';
+import { OUTCOME_LABEL, form, recentResults, scoreboard } from '../../lib/dashboard';
 import { formatStamp } from '../../lib/matches';
 import { paths } from '../../lib/route';
 import { socialLinks } from '../../lib/social';
@@ -7,7 +7,6 @@ import { useStore } from '../../lib/store';
 import { isPlayed, seasons, teamStats } from '../../lib/stats';
 import type { Match, MatchStat } from '../../types';
 import { IconChevronRight, IconExternal, IconInstagram, IconYoutube } from '../Icons';
-import { Segmented } from '../ui';
 
 interface Props {
   matches: Match[];
@@ -88,29 +87,25 @@ export function ResultsCard({ matches, stats, season }: Pick<Props, 'matches' | 
   );
 }
 
-const KIND_LABEL: Record<ScoreKind, string> = { goals: '골', assists: '도움', points: '공격P' };
-
-/** Top scorers / assisters / attacking points of the season. */
+/** Top scorers of the season. */
 export function ScoringCard({ matches, stats, season }: Pick<Props, 'matches' | 'stats' | 'season'>) {
   const roster = useStore(s => s.roster);
-  const [kind, setKind] = useState<ScoreKind>('goals');
-  const rows = useMemo(() => scoreboard(matches, stats, roster, season, kind, 5), [matches, stats, roster, season, kind]);
-  const max = rows[0]?.value ?? 1;
-  const player = (id: string) => roster.find(p => p.id === id);
+  const rows = useMemo(() => scoreboard(matches, stats, roster, season, 5), [matches, stats, roster, season]);
+  const max = rows[0]?.goals ?? 1;
+  const player = (id: string) => roster.find(p => p.id === id)!;
   return (
     <section className="card" aria-label="득점 기록">
       <div className="card-title"><h3>득점 기록</h3><a className="more-link" href={paths.records}>전체 <IconChevronRight width={14} height={14} /></a></div>
-      <Segmented<ScoreKind> label="기록 종류" value={kind} onChange={setKind} options={[{ id: 'goals', label: '득점' }, { id: 'assists', label: '도움' }, { id: 'points', label: '공격포인트' }]} />
-      {rows.length === 0 ? <p className="muted small">아직 {KIND_LABEL[kind]} 기록이 없어요.</p> : (
+      {rows.length === 0 ? <p className="muted small">아직 득점 기록이 없어요.</p> : (
         <ol className="rank-list">
           {rows.map(r => {
-            const p = player(r.playerId)!;
+            const p = player(r.playerId);
             return (
               <li key={r.playerId} className={r.rank === 1 ? 'top' : ''}>
                 <span className="rk">{r.rank}</span>
                 <span className="pn"><b>{p.number}</b> {p.name}</span>
-                <span className="rbar" aria-hidden><i style={{ width: `${Math.max(8, (r.value / max) * 100)}%` }} /></span>
-                <strong className="rv">{r.value}<small>{KIND_LABEL[kind]}</small></strong>
+                <span className="rbar" aria-hidden><i style={{ width: `${Math.max(8, (r.goals / max) * 100)}%` }} /></span>
+                <strong className="rv">{r.goals}<small>골</small></strong>
               </li>
             );
           })}

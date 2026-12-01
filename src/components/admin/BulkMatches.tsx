@@ -6,10 +6,10 @@ import { useTeamData } from '../../lib/teamData';
 import { toast } from '../../lib/toast';
 import { Sheet } from '../Sheet';
 
-const EXAMPLE = `2026-07-16 상현중 10:3 상현레스피아 득점 김태완2 김하민 도움 이유찬
+const EXAMPLE = `2026-07-16 상현중 10:3 상현레스피아 득점 김태완2 김하민
 7/23 서초FC 1:0 득점 김태완
-7월 30일 18:30 강남 유나이티드 2:2 연무체육공원 / 득점 김하민 #9 / 도움 김태완 / 출전 강예준`;
-const TEMPLATE = '날짜\t상대\t점수\t장소\t득점\t도움\t출전\n';
+7월 30일 18:30 강남 유나이티드 2:2 연무체육공원 / 득점 김하민 #9`;
+const TEMPLATE = '날짜\t상대\t점수\t장소\t득점\n';
 
 /** Admin: type or paste many played matches at once; they are created as finished, with results and player numbers. */
 export function BulkMatchesSheet({ onClose, onDone }: { onClose: () => void; onDone: () => void }) {
@@ -56,8 +56,8 @@ export function BulkMatchesSheet({ onClose, onDone }: { onClose: () => void; onD
           <li><b>필수</b>: 날짜, 상대팀, 스코어(우리:상대) — 예) <code>2026-07-16 상현중 10:3</code></li>
           <li>날짜는 <code>2026-07-16</code>, <code>7/16</code>, <code>7월 16일</code> 모두 가능, 시간은 <code>14:30</code>처럼 날짜 뒤에 (없으면 낮 12시)</li>
           <li>스코어 뒤에 장소를 쓰면 장소로 저장돼요</li>
-          <li><code>득점 김태완2 김하민</code> 처럼 적으면 선수 기록도 같이 들어가요 (이름 뒤 숫자는 개수, 등번호는 <code>#7</code>)</li>
-          <li><code>도움 …</code>, <code>출전 …</code>(골·도움은 없지만 뛴 선수)도 같은 방식이에요</li>
+          <li><code>득점 김태완2 김하민</code> 처럼 적으면 득점 기록도 같이 들어가요 (이름 뒤 숫자는 골 수, 등번호는 <code>#7</code>)</li>
+          <li>도움·출전은 기록하지 않아요 (적혀 있어도 건너뛰어요)</li>
           <li>이미 있는 경기(같은 날 같은 상대)는 건너뛰어서, 다시 붙여넣어도 중복되지 않아요</li>
         </ul>
       )}
@@ -67,7 +67,6 @@ export function BulkMatchesSheet({ onClose, onDone }: { onClose: () => void; onD
           {rows.map(r => {
             const state = r.errors.length ? 'bad' : r.duplicate ? 'dup' : 'ok';
             const goals = r.stats.filter(s => s.goals > 0).map(s => `${name(s.playerId)}${s.goals > 1 ? ` ${s.goals}` : ''}`);
-            const assists = r.stats.filter(s => s.assists > 0).map(s => `${name(s.playerId)}${s.assists > 1 ? ` ${s.assists}` : ''}`);
             const d = r.kickoff ? new Date(r.kickoff) : null;
             return (
               <li key={r.line} className={state}>
@@ -77,7 +76,7 @@ export function BulkMatchesSheet({ onClose, onDone }: { onClose: () => void; onD
                   {r.ourScore !== null && <b className="pv-score">{r.ourScore}:{r.oppScore}</b>}
                 </span>
                 <small className="muted">
-                  {[r.venue, goals.length ? `득점 ${goals.join(' · ')}` : '', assists.length ? `도움 ${assists.join(' · ')}` : ''].filter(Boolean).join(' / ')}
+                  {[r.venue, goals.length ? `득점 ${goals.join(' · ')}` : '', r.ignored ? '도움·출전은 기록하지 않아요' : ''].filter(Boolean).join(' / ')}
                 </small>
                 {r.errors.map((e, i) => <em key={i} className="error">{r.line}번째 줄: {e}</em>)}
               </li>

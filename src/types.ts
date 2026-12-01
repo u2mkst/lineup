@@ -146,9 +146,7 @@ export interface Match {
 export interface MatchStat {
   matchId: string;
   playerId: string;
-  played: boolean;
   goals: number;
-  assists: number;
 }
 
 export type Role = 'admin' | 'player';

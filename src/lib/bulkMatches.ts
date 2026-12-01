@@ -7,8 +7,9 @@ import type { Player } from '../types';
  *   7/16 14:00 vs 상현중 10-3 / 득점 #7 2, 김하민
  *   7월 16일 상현중 10:3
  *
- * Date, opponent and score are required; place, scorers (득점), assisters (도움) and players who took part (출전) are optional.
- * Tab-separated rows (spreadsheet) work too, with or without a header row: 날짜 시간 상대 점수 장소 득점 도움 출전.
+ * Date, opponent and score are required; place and scorers (득점) are optional. The club records goals only, so 도움 and 출전
+ * are recognised (so they do not end up in the place name) but not saved; the row is flagged `ignored` so the preview says so.
+ * Tab-separated rows (spreadsheet) work too, with or without a header row: 날짜 시간 상대 점수 장소 득점.
  */
 
 export interface PastMatchRow {
@@ -19,8 +20,10 @@ export interface PastMatchRow {
   venue: string;
   ourScore: number | null;
   oppScore: number | null;
-  /** one entry per player mentioned in 득점 / 도움 / 출전 */
-  stats: { playerId: string; played: boolean; goals: number; assists: number }[];
+  /** one entry per scorer */
+  stats: { playerId: string; goals: number }[];
+  /** the line also had 도움 / 출전, which are not recorded */
+  ignored: boolean;
   errors: string[];
   /** a match against the same opponent on the same day already exists (or appears twice in the paste) */
   duplicate: boolean;
@@ -106,7 +109,7 @@ function parseNames(text: string, roster: ParseOptions['roster'], errors: string
 }
 
 function parseLine(raw: string, line: number, o: ParseOptions): PastMatchRow {
-  const row: PastMatchRow = { line, kickoff: null, opponent: '', venue: '', ourScore: null, oppScore: null, stats: [], errors: [], duplicate: false };
+  const row: PastMatchRow = { line, kickoff: null, opponent: '', venue: '', ourScore: null, oppScore: null, stats: [], ignored: false, errors: [], duplicate: false };
   const text = raw.trim();
   const d = takeDate(text, o.defaultYear);
   if (!d) { row.errors.push('날짜를 읽을 수 없어요 (예: 2026-07-16, 7/16, 7월 16일)'); return row; }
@@ -136,26 +139,15 @@ function parseLine(raw: string, line: number, o: ParseOptions): PastMatchRow {
   if (row.opponent.length > 30) row.errors.push('상대팀 이름이 너무 길어요 (30자 이내)');
   if (row.venue.length > 60) row.errors.push('장소가 너무 길어요 (60자 이내)');
 
-  const stats = new Map<string, { playerId: string; played: boolean; goals: number; assists: number }>();
-  const touch = (id: string) => {
-    let s = stats.get(id);
-    if (!s) stats.set(id, (s = { playerId: id, played: true, goals: 0, assists: 0 }));
-    return s;
-  };
-  for (const m of parseNames(sections['출전'] ?? '', o.roster, row.errors, '출전')) touch(m.id);
   const goals = parseNames(sections['득점'] ?? '', o.roster, row.errors, '득점');
-  const assists = parseNames(sections['도움'] ?? '', o.roster, row.errors, '도움');
-  for (const m of goals) touch(m.id).goals += m.count;
-  for (const m of assists) touch(m.id).assists += m.count;
-  row.stats = [...stats.values()];
+  row.ignored = '도움' in sections || '출전' in sections;
+  const byPlayer = new Map<string, number>();
+  for (const m of goals) byPlayer.set(m.id, (byPlayer.get(m.id) ?? 0) + m.count);
+  row.stats = [...byPlayer].map(([playerId, n]) => ({ playerId, goals: n }));
 
   const sumGoals = row.stats.reduce((a, s) => a + s.goals, 0);
-  const sumAssists = row.stats.reduce((a, s) => a + s.assists, 0);
-  if (row.ourScore !== null) {
-    if (sumGoals > row.ourScore) row.errors.push(`득점자 합계(${sumGoals})가 우리 점수(${row.ourScore})보다 커요`);
-    if (sumAssists > row.ourScore) row.errors.push(`도움 합계(${sumAssists})가 우리 점수(${row.ourScore})보다 커요`);
-  }
-  if (row.stats.some(s => s.goals > 20 || s.assists > 20)) row.errors.push('한 경기에서 한 선수의 득점·도움은 20개까지예요');
+  if (row.ourScore !== null && sumGoals > row.ourScore) row.errors.push(`득점자 합계(${sumGoals})가 우리 점수(${row.ourScore})보다 커요`);
+  if (row.stats.some(s => s.goals > 20)) row.errors.push('한 경기에서 한 선수의 득점은 20개까지예요');
   if ((row.ourScore ?? 0) > 99 || (row.oppScore ?? 0) > 99) row.errors.push('점수는 99까지예요');
   return row;
 }

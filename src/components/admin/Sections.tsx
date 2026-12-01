@@ -16,6 +16,7 @@ import { AdminRosterBody } from '../AdminRoster';
 import { IconPlus } from '../Icons';
 import { RatingsBody } from '../RatingsSheet';
 import { EventForm } from '../team/EventForm';
+import { BulkResults } from '../team/BulkResults';
 import { RecordForm } from '../team/RecordForm';
 import { BulkMatchesSheet } from './BulkMatches';
 import { JoinCodeCard, MembersCard, TeamNameCard } from '../team/Admin';
@@ -233,6 +234,7 @@ export function EventsSection() {
           </article>
         ))}
       </div>
+      <BulkResults />
       {bulk && <BulkMatchesSheet onClose={() => setBulk(false)} onDone={() => void load()} />}
       {editing && (
         <EventForm match={editing === 'new' ? undefined : editing} onClose={() => setEditing(null)}
