@@ -26,7 +26,7 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
     const blob = new Blob([JSON.stringify({ app: 'chukgubang', version: 2, roster, tactics }, null, 1)], { type: 'application/json' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `축구방-백업-${new Date().toISOString().slice(0, 10)}.json`;
+    a.download = `YEONMU-FC-백업-${new Date().toISOString().slice(0, 10)}.json`;
     document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
     toast('백업 파일을 저장했어요');
@@ -46,7 +46,7 @@ export function Home({ onOpen }: { onOpen: (id: string) => void }) {
   return (
     <div className="home">
       <header className="home-bar">
-        <div className="brand"><IconLogo /><span>축구방</span></div>
+        <div className="brand"><IconLogo /><span>YEONMU FC</span></div>
         <button className="icon-btn" aria-label="설정" onClick={() => setSettings(true)}><IconSettings /></button>
       </header>
 

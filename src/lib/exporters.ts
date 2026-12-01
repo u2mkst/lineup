@@ -15,7 +15,7 @@ const toBlob = (c: HTMLCanvasElement) =>
   new Promise<Blob>((res, rej) => c.toBlob(b => (b ? res(b) : rej(new Error('이미지를 만들지 못했어요'))), 'image/png'));
 
 const tick = () => new Promise<void>(r => setTimeout(r, 0));
-const safeName = (s: string) => s.replace(/[\\/:*?"<>|]+/g, '').trim() || '축구방';
+const safeName = (s: string) => s.replace(/[\\/:*?"<>|]+/g, '').trim() || 'YEONMU FC';
 
 export async function exportLineupPng(tactic: Tactic, roster: Player[], theme: Theme): Promise<Output> {
   const blob = await toBlob(renderLineupCard(tactic, roster, theme));

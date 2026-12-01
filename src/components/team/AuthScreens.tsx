@@ -126,7 +126,7 @@ export function LoginScreen() {
   if (view === 'email') return <EmailAuth startMode={emailMode} onExit={() => setView('home')} />;
 
   return (
-    <Wizard title="우리 팀 축구방" sub={invitedLine(pending)}
+    <Wizard title="YEONMU FC" sub={invitedLine(pending)}
       onSubmit={() => { if (viaEmailLink) { setEmailMode('up'); setView('email'); } else setView('code'); }}
       footer={<>
         <NextButton>{viaEmailLink ? '시작하기' : '선수 코드로 시작하기'}</NextButton>

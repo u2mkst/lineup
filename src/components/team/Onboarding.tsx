@@ -103,7 +103,7 @@ export function AdminSetup({ onDone }: { onDone: () => void }) {
       return (
         <Wizard step={step} total={total} title="구단 이름을 정해 주세요" sub="나중에 구단 관리에서 바꿀 수 있어요."
           onSubmit={() => void saveName()} footer={<NextButton busy={busy} disabled={!name.trim()}>다음</NextButton>}>
-          <input className="wiz-input" value={name} maxLength={30} autoFocus placeholder="예) FC 축구방" aria-label="구단 이름" onChange={e => setName(e.target.value)} />
+          <input className="wiz-input" value={name} maxLength={30} autoFocus placeholder="예) YEONMU FC" aria-label="구단 이름" onChange={e => setName(e.target.value)} />
           {error && <p className="error" role="alert">{error}</p>}
         </Wizard>
       );
