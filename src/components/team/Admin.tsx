@@ -3,6 +3,7 @@ import { useAuth } from '../../lib/auth';
 import { inviteMessage } from '../../lib/pending';
 import { go, paths } from '../../lib/route';
 import { fetchJoinCode, fetchMembers, regenerateJoinCode, removeMember, renameTeam, setMemberPlayer, setMemberRole } from '../../lib/cloud';
+import { BulkResults } from './BulkResults';
 import { useStore } from '../../lib/store';
 import { toast } from '../../lib/toast';
 import { useAsync } from '../../lib/useAsync';
@@ -90,6 +91,8 @@ export function AdminPage() {
       </section>
 
       <JoinCodeCard />
+
+      <BulkResults />
 
       <section className="card">
         <div className="card-title"><h3>설정 마법사</h3></div>
