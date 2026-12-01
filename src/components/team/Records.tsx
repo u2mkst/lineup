@@ -9,7 +9,6 @@ import { Empty, Loading, PageHeader, Segmented } from '../ui';
 
 const pct = (n: number) => `${Math.round(n * 100)}%`;
 const one = (n: number) => n.toFixed(1);
-const two = (n: number) => n.toFixed(2);
 
 /** Season record bar: wins / draws / losses. */
 export function RecordBar({ wins, draws, losses }: { wins: number; draws: number; losses: number }) {
