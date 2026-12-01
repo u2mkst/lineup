@@ -10,7 +10,7 @@ describe('team stats',()=>{
  it('lists seasons newest first',()=>expect(seasons([match({kickoff:'2025-03-01T00:00:00Z'}),match({kickoff:'2026-03-01T00:00:00Z'})])).toEqual([2026,2025]));
 });
 describe('goal and POTM records',()=>{
- it('ranks scorers and ignores unfinished match stats',()=>{const roster=[pl('f1','FW'),pl('f2','FW')],a=match(),b=match(),open=match({status:'scheduled',ourScore:null,oppScore:null});const board=playerBoard([a,b,open],[stat(a.id,'f1',2),stat(b.id,'f1',1),stat(b.id,'f2',3),stat(open.id,'f2',99)],roster);expect(board.goals).toEqual({playerId:'f2',value:3,tied:[]});});
+ it('ranks scorers and ignores unfinished match stats',()=>{const roster=[pl('f1','FW'),pl('f2','FW')],a=match(),b=match(),open=match({status:'scheduled',ourScore:null,oppScore:null});const board=playerBoard([a,b,open],[stat(a.id,'f1',2),stat(b.id,'f1',1),stat(b.id,'f2',3),stat(open.id,'f2',99)],roster);expect(board.goals).toEqual({playerId:'f1',value:3,tied:['f2']});});
  it('counts POTM',()=>{const a=match({potmPlayerId:'f1'}),b=match({potmPlayerId:'f1'});expect(playerBoard([a,b],[],[pl('f1','FW')]).potm).toMatchObject({playerId:'f1',value:2});});
 });
 describe('head to head and age',()=>{
