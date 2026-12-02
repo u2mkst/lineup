@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { useAuth } from '../../lib/auth';
 import { deleteMatch, fetchAttendance, fetchMembers, fetchPlayerCodes, fetchPublicSettings, reissuePlayerCode, savePublicSettings, type PublicSettings } from '../../lib/cloud';
 import { MAX_POSTS, parseInstagramPosts } from '../../lib/instagramPosts';
+import { fetchPlayerMedia, removePlayerImage, uploadPlayerImage } from '../../lib/media';
+import { mediaThumbPath, mediaUrl, type MediaKind, type PlayerMedia } from '../../lib/mediaPaths';
 import { playerLink, playerMessage } from '../../lib/pending';
 import { adminTodos, needsRecord, nextEvent, type AdminSection } from '../../lib/adminTodos';
 import { KIND_COLOR, KIND_LABEL, formatStamp } from '../../lib/matches';
@@ -161,6 +163,68 @@ export function CodesSection() {
   );
 }
 
+/** 선수 사진·싸인: pick a file, it is shrunk in the browser and shown on the squad page when the squad is public. */
+export function PhotosSection() {
+  const roster = useStore(s => s.roster);
+  const media = useAsync(fetchPlayerMedia, []);
+  const [busy, setBusy] = useState<string | null>(null);
+  const rows = useMemo(() => [...roster].sort((a, b) => Number(a.number) - Number(b.number)), [roster]);
+  const cur = (id: string): PlayerMedia => media.data?.[id] ?? { photo: null, signature: null };
+  const withPhoto = rows.filter(p => cur(p.id).photo).length;
+  const withSign = rows.filter(p => cur(p.id).signature).length;
+
+  const patch = (id: string, kind: MediaKind, path: string | null) =>
+    media.setData({ ...(media.data ?? {}), [id]: { ...cur(id), [kind]: path } });
+
+  const pick = async (id: string, name: string, kind: MediaKind, file: File | undefined) => {
+    if (!file) return;
+    setBusy(`${id}:${kind}`);
+    try {
+      patch(id, kind, await uploadPlayerImage(id, kind, file, cur(id)[kind]));
+      toast(`${name} 선수 ${kind === 'photo' ? '사진' : '싸인'}을 저장했어요`);
+    } catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(null); }
+  };
+  const remove = async (id: string, name: string, kind: MediaKind) => {
+    const path = cur(id)[kind];
+    if (!path || !confirm(`${name} 선수 ${kind === 'photo' ? '사진' : '싸인'}을 지울까요?`)) return;
+    setBusy(`${id}:${kind}`);
+    try { await removePlayerImage(id, kind, path); patch(id, kind, null); toast('지웠어요'); } catch (e) { toast((e as Error).message, 'error'); } finally { setBusy(null); }
+  };
+
+  return (
+    <>
+      <Heading title="선수 사진·싸인" sub="홈페이지 선수단 탭과 선수 개인 페이지에 나와요"
+        right={media.data && <span className="adm-score">사진 {withPhoto}/{rows.length} · 싸인 {withSign}/{rows.length}</span>} />
+      <p className="hint">사진은 얼굴이 잘 보이는 세로 사진이 좋아요(4:5로 가운데를 잘라 줄여서 저장해요). 싸인은 흰 종이에 쓴 것을 찍어 올리면 돼요. 학생 사진이 나가니 선수·학부모 동의를 받은 뒤 올려 주세요. 홈페이지에는 구단 설정에서 "선수단 페이지 공개"를 켰을 때만 보여요.</p>
+      {media.loading && !media.data && <Loading />}
+      {media.error && !media.data && <Empty title="사진 정보를 불러오지 못했어요" action={<button className="btn sm" onClick={() => void media.reload()}>다시 시도</button>} />}
+      {rows.length === 0 && <Empty title="선수가 없어요" hint="선수 관리에서 먼저 선수를 추가해 주세요." />}
+      <ul className="photo-list">
+        {media.data && rows.map(p => {
+          const m = cur(p.id);
+          const working = busy?.startsWith(`${p.id}:`) ?? false;
+          return (
+            <li key={p.id} className="card photo-row">
+              <span className="photo-thumb">{m.photo ? <img src={mediaUrl(mediaThumbPath(m.photo))} alt={`${p.name} 사진`} /> : p.number}</span>
+              <div className="photo-who"><b>{p.number}</b><strong>{p.name}</strong>
+                {m.signature && <img className="photo-sign" src={mediaUrl(m.signature)} alt={`${p.name} 싸인`} />}
+              </div>
+              <div className="photo-actions">
+                <label className="btn sm primary file-btn" aria-disabled={working}>{working && busy === `${p.id}:photo` ? '올리는 중…' : m.photo ? '사진 바꾸기' : '사진 올리기'}
+                  <input type="file" accept="image/*" aria-label={`${p.name} 사진 파일`} disabled={working} onChange={e => { void pick(p.id, p.name, 'photo', e.target.files?.[0]); e.target.value = ''; }} /></label>
+                {m.photo && <button className="btn sm ghost" disabled={working} onClick={() => void remove(p.id, p.name, 'photo')}>사진 삭제</button>}
+                <label className="btn sm ghost file-btn" aria-disabled={working}>{working && busy === `${p.id}:signature` ? '올리는 중…' : m.signature ? '싸인 바꾸기' : '싸인 올리기'}
+                  <input type="file" accept="image/*" aria-label={`${p.name} 싸인 파일`} disabled={working} onChange={e => { void pick(p.id, p.name, 'signature', e.target.files?.[0]); e.target.value = ''; }} /></label>
+                {m.signature && <button className="btn sm ghost" disabled={working} onClick={() => void remove(p.id, p.name, 'signature')}>싸인 삭제</button>}
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </>
+  );
+}
+
 export function RatingsSection() {
   return (
     <>
@@ -275,7 +339,7 @@ function PublicPageCard() {
       </div>
       <p className="hint">주소를 여는 누구에게나 보이는 팀 홈페이지예요. 선수 전용 기능은 이 페이지의 "선수 전용 입장"으로 로그인한 뒤에만 열려요.</p>
       <p><b className="small">보여주는 것</b> <span className="muted small">팀 이름·엠블럼·소개글, 올해 전적, 최근 경기 결과(스코어·상대·날짜·장소), 다가오는 경기, 인스타·유튜브 링크</span></p>
-      <p><b className="small">보여주지 않는 것</b> <span className="muted small">선수단 득점 현황(아래 스위치를 켜기 전까지), 참석 투표, 전술, 팀원, 게시판, 능력치, 일정 메모, 회식·연습 일정</span></p>
+      <p><b className="small">보여주지 않는 것</b> <span className="muted small">선수단 득점 현황·선수단 페이지(아래 스위치를 켜기 전까지), 참석 투표, 전술, 팀원, 게시판, 능력치, 일정 메모, 회식·연습 일정</span></p>
 
       <label className="field"><span>팀 소개글 (400자 이내)</span>
         <textarea className="text-in intro-in" rows={4} maxLength={400} aria-label="팀 소개글" value={text} placeholder="예) 수원연무중학교 축구부 YEONMU FC입니다. 2026 시즌 U13 2부 리그에 참가하고 있어요."
@@ -287,6 +351,11 @@ function PublicPageCard() {
       <label className="check pub-scorers">
         <input type="checkbox" aria-label="선수단 득점 현황 공개" checked={cur?.scorers ?? false} disabled={busy || !cur} onChange={e => void save({ scorers: e.target.checked }, e.target.checked ? '선수단 득점 현황을 공개해요' : '선수단 득점 현황을 숨겼어요')} />
         <span><b>선수단 득점 현황(선수 이름) 공개</b><br /><small className="muted">켜면 올해 득점한 선수 전원의 이름·등번호·골 수가 홈페이지에서 누구에게나 보여요. 학생 이름이 나가니 선수·학부모 동의 후에 켜세요.</small></span>
+      </label>
+
+      <label className="check pub-scorers">
+        <input type="checkbox" aria-label="선수단 페이지 공개" checked={cur?.roster ?? false} disabled={busy || !cur} onChange={e => void save({ roster: e.target.checked }, e.target.checked ? '선수단 페이지를 공개해요' : '선수단 페이지를 숨겼어요')} />
+        <span><b>선수단 페이지(선수별 개인 페이지) 공개</b><br /><small className="muted">켜면 홈페이지 "선수단" 탭에 선수 전원의 이름·등번호·포지션·올해 득점이 보이고, 선수마다 개인 페이지가 열려요. 학생 이름이 나가니 선수·학부모 동의 후에 켜세요.</small></span>
       </label>
 
       <div className="btn-row">

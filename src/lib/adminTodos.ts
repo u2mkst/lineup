@@ -1,6 +1,6 @@
 import type { Attend, Match, Member, Player } from '../types';
 
-export type AdminSection = 'overview' | 'members' | 'players' | 'codes' | 'ratings' | 'events' | 'settings';
+export type AdminSection = 'overview' | 'members' | 'players' | 'photos' | 'codes' | 'ratings' | 'events' | 'settings';
 
 export interface Todo {
   id: string;
