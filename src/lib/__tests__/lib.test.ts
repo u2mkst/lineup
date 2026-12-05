@@ -535,14 +535,13 @@ describe('social links', () => {
     const { socialLinks } = await import('../social');
     const s = socialLinks({});
     expect(s.instagram).toEqual({ handle: 'yeonmufc', url: 'https://www.instagram.com/yeonmufc/' });
-    expect(s.youtube).toMatchObject({ handle: 'yeonmufc', url: 'https://www.youtube.com/@yeonmufc', uploadsEmbed: null });
+    expect(s.youtube).toEqual({ handle: 'yeonmufc', url: 'https://www.youtube.com/@yeonmufc' });
   });
-  it('accepts overrides, rejects odd handles, and only embeds with a valid channel id', async () => {
+  it('accepts overrides, saved handles win, and odd handles fall back to the default', async () => {
     const { socialLinks } = await import('../social');
     expect(socialLinks({ VITE_INSTAGRAM_HANDLE: '@other.fc' }).instagram.handle).toBe('other.fc');
     expect(socialLinks({ VITE_INSTAGRAM_HANDLE: 'x"><script>' }).instagram.handle).toBe('yeonmufc');
-    expect(socialLinks({ VITE_YOUTUBE_CHANNEL_ID: 'UCabcdefghijklmnopqrstuv' }).youtube.uploadsEmbed).toBe('https://www.youtube.com/embed/videoseries?list=UUabcdefghijklmnopqrstuv');
-    expect(socialLinks({ VITE_YOUTUBE_CHANNEL_ID: 'nope' }).youtube.uploadsEmbed).toBeNull();
+    expect(socialLinks({ VITE_INSTAGRAM_HANDLE: 'fromenv' }, { instagram: 'saved' }).instagram.handle).toBe('saved');
   });
 });
 

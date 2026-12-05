@@ -312,7 +312,7 @@ export function EventsSection() {
   );
 }
 
-/** The public club homepage: on/off, intro text, and whether player names appear in a scorer table. */
+/** The public club homepage: on/off, intro text, and the two switches that let player names appear (scorer table, squad pages). */
 function PublicPageCard() {
   const settings = useAsync(fetchPublicSettings, []);
   const [busy, setBusy] = useState(false);
@@ -338,7 +338,7 @@ function PublicPageCard() {
         </label>
       </div>
       <p className="hint">주소를 여는 누구에게나 보이는 팀 홈페이지예요. 선수 전용 기능은 이 페이지의 "선수 전용 입장"으로 로그인한 뒤에만 열려요.</p>
-      <p><b className="small">보여주는 것</b> <span className="muted small">팀 이름·엠블럼·소개글, 올해 전적, 최근 경기 결과(스코어·상대·날짜·장소), 다가오는 경기, 인스타·유튜브 링크</span></p>
+      <p><b className="small">보여주는 것</b> <span className="muted small">팀 이름·엠블럼·소개글, 올해 전적, 다가오는 경기와 경기 결과(스코어·상대·날짜·장소), 유튜브 최신 영상, 인스타그램 최신 게시물</span></p>
       <p><b className="small">보여주지 않는 것</b> <span className="muted small">선수단 득점 현황·선수단 페이지(아래 스위치를 켜기 전까지), 참석 투표, 전술, 팀원, 게시판, 능력치, 일정 메모, 회식·연습 일정</span></p>
 
       <label className="field"><span>팀 소개글 (400자 이내)</span>
@@ -369,7 +369,7 @@ function PublicPageCard() {
 
 const HANDLE_RE = /^[A-Za-z0-9._-]{1,40}$/;
 
-/** Instagram / YouTube accounts of the club and the Instagram posts shown on the homepage. */
+/** Instagram / YouTube accounts of the club, plus the hand-picked Instagram posts that stand in when the automatic feed cannot be read. */
 function ChannelsCard() {
   const settings = useAsync(fetchPublicSettings, []);
   const cur = settings.data;
@@ -399,17 +399,17 @@ function ChannelsCard() {
   return (
     <section className="card">
       <div className="card-title"><h3>공식 채널 (홈페이지)</h3></div>
-      <p className="hint">홈페이지에 유튜브 최신 영상과 인스타그램 게시물이 표시돼요. 유튜브는 계정 이름만 정하면 최신 영상이 자동으로 바뀌고, 인스타그램은 보여줄 게시물 링크를 직접 골라요.</p>
+      <p className="hint">홈페이지 미디어 탭에 유튜브 최신 영상과 인스타그램 최신 게시물 6개가 표시돼요. 둘 다 계정 이름만 정하면 새 글·새 영상이 자동으로 바뀌어요. 아래 게시물 링크는 인스타그램 자동 불러오기가 막혔을 때 대신 보여줄 예비용이에요.</p>
       <label className="field"><span>인스타그램 계정</span>
         <input className="text-in" aria-label="인스타그램 계정" value={igVal} maxLength={31} placeholder="예) suwonyeonmufc_u13" onChange={e => setIg(e.target.value)} /></label>
       <label className="field"><span>유튜브 계정 (@ 뒤의 이름)</span>
         <input className="text-in" aria-label="유튜브 계정" value={ytVal} maxLength={41} placeholder="예) yeonmufc" onChange={e => setYt(e.target.value)} /></label>
-      <label className="field"><span>보여줄 인스타그램 게시물 (링크를 한 줄에 하나, 최대 {MAX_POSTS}개)</span>
+      <label className="field"><span>예비 인스타그램 게시물 (링크를 한 줄에 하나, 최대 {MAX_POSTS}개)</span>
         <textarea className="text-in intro-in" rows={5} aria-label="인스타그램 게시물 링크" value={postsVal} spellCheck={false} placeholder={'https://www.instagram.com/p/XXXXXXXXXXX/\nhttps://www.instagram.com/reel/YYYYYYYYYYY/'} onChange={e => setPosts(e.target.value)} /></label>
       <p className="muted small" role="status">
         게시물 {parsed.codes.length}개{parsed.truncated ? ` · ${MAX_POSTS}개까지만 써요(앞에서부터)` : ''}{parsed.rejected.length ? ` · 읽을 수 없는 줄 ${parsed.rejected.length}개(${parsed.rejected.slice(0, 2).join(', ')}${parsed.rejected.length > 2 ? ' …' : ''})` : ''}
       </p>
-      <p className="hint">게시물 링크는 인스타그램에서 게시물 오른쪽 위 ⋯ → "링크 복사"로 얻어요. 새 소식을 올릴 때마다 맨 위에 새 링크를 붙여 넣으면 돼요. 공개해도 괜찮은 게시물만 고르세요(학생 이름·얼굴이 보일 수 있어요).</p>
+      <p className="hint">게시물 링크는 인스타그램에서 게시물 오른쪽 위 ⋯ → "링크 복사"로 얻어요. 평소에는 자동으로 불러온 최신 게시물이 보이고, 이 목록은 자동 불러오기가 실패할 때만 쓰여요. 공개해도 괜찮은 게시물만 고르세요(학생 이름·얼굴이 보일 수 있어요).</p>
       <div className="btn-row">
         <button className="btn sm primary" disabled={busy || !dirty} onClick={() => void save()}>채널 저장</button>
         <a className="btn sm ghost" href="/info#media" target="_blank" rel="noopener noreferrer">홈페이지에서 확인</a>

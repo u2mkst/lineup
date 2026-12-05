@@ -193,8 +193,7 @@ export const RATING_KEYS = ['shooting', 'passing', 'dribbling', 'defending', 'pa
 export type RatingKey = (typeof RATING_KEYS)[number];
 export type Rating = Record<RatingKey, number> & { memo?: string };
 
-/** What anyone may see without logging in (served by the public_overview() database function). */
-/** One player on the public squad pages: nothing beyond name, number, position and goals. */
+/** One player on the public squad pages: nothing beyond name, number, position, goals and the picture/signature. */
 export interface PublicPlayer {
   number: string;
   name: string;
@@ -208,6 +207,7 @@ export interface PublicPlayer {
   signature: string | null;
 }
 
+/** What anyone may see without logging in (served by the public_overview() database function). */
 export interface PublicOverview {
   enabled: boolean;
   name: string;
@@ -220,6 +220,6 @@ export interface PublicOverview {
   scorers?: { name: string; number: string; goals: number }[];
   /** the squad; only present when the admin switched the public squad on */
   squad?: PublicPlayer[];
-  /** the club's channels; Instagram posts are the post codes the admin picked */
+  /** the club's channels; the Instagram post codes are the admin's hand-picked fallback list */
   social?: { instagram: { handle: string; posts: string[] }; youtube: { handle: string } };
 }

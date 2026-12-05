@@ -509,7 +509,7 @@ export const checkPlayerCode = (code: string) => callClaim<CodeInfo>({ action: '
 export const claimPlayerCode = (b: { code: string; username?: string; password: string }) =>
   callClaim<{ ok: true; username: string }>({ action: 'claim', ...b });
 
-// ───────── 공개 페이지 (/info) ─────────
+// ───────── 공개 홈페이지 (/info, 로그인 없이) ─────────
 
 const num = (v: unknown) => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
 const str = (v: unknown) => (typeof v === 'string' ? v : '');
@@ -559,13 +559,13 @@ export async function fetchPublicOverview(): Promise<PublicOverview> {
 export interface PublicSettings {
   enabled: boolean;
   intro: string;
-  /** show the season top scorers (player names) on the public page */
+  /** show the season top scorers (player names) on the public site */
   scorers: boolean;
   /** show the squad (names, numbers, positions, goals) and the player pages on the public site */
   roster: boolean;
   instagramHandle: string;
   youtubeHandle: string;
-  /** codes of the Instagram posts shown on the homepage (at most 6) */
+  /** codes of hand-picked Instagram posts (at most 6); shown with Instagram's own embeds only when the automatic feed (/api/instagram) fails */
   instagramPosts: string[];
 }
 

@@ -2,3 +2,4 @@ node_modules
 dist
 .vercel
 *.local
+e2e/out/
